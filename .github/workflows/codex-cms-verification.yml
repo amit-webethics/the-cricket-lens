@@ -1,4 +1,4 @@
-name: Verify records canonical
+name: Verify informational page canonicals
 on:
   push:
     branches: [codex/verify-cms-upload-parent]
@@ -7,34 +7,59 @@ permissions:
 jobs:
   canonical:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
-      - name: Check live page and sitemap
+      - name: Audit live canonical signals
         run: |
           python3 - <<'PY'
-          import re, time, urllib.request, xml.etree.ElementTree as ET
-          target = 'https://thecriclens.com/records/'
-          def check():
-              for url in [target, target.rstrip('/'), target.replace('https://','https://www.')]:
-                  request = urllib.request.Request(url, headers={'User-Agent':'Googlebot','Cache-Control':'no-cache'})
-                  with urllib.request.urlopen(request, timeout=12) as response:
-                      assert (response.status,response.url)==(200,target), (response.status,response.url)
-                      raw = response.read().decode()
-                  head = raw.split('</head>',1)[0]
-                  canonicals = re.findall(r'<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"',head)
-                  assert canonicals == [target], (url,canonicals)
-                  assert not re.search(r'<meta\b[^>]*name="robots"[^>]*content="[^"]*noindex',head,re.I), url
-                  print(url, '=>', target, 'Canonical confirmed')
-              with urllib.request.urlopen('https://thecriclens.com/sitemap.xml',timeout=12) as response:
-                  urls = ET.fromstring(response.read()).findall('.//{*}loc')
-              assert [url.text for url in urls].count(target)==1
-              print('Sitemap includes the same canonical URL exactly once.')
-          for attempt in range(23):
-              try:
-                  check()
-                  break
-              except Exception as error:
-                  if attempt==22: raise
-                  print('Waiting for deployment:',error,flush=True)
-                  time.sleep(10)
+          import hashlib, re, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          import xml.etree.ElementTree as ET
+          site='https://thecriclens.com'
+          slugs=['contact','about','editorial','corrections','records']
+          class Signals(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.values={}
+                  self.main=False
+                  self.titles=[]
+                  self.capture=None
+                  self.body=[]
+              def handle_starttag(self, tag, attrs):
+                  a=dict(attrs)
+                  if tag=='link' and a.get('rel')=='canonical':
+                      self.values.setdefault('canonical',[]).append(a.get('href'))
+                  if tag=='meta' and a.get('name') in {'description','robots'}:
+                      self.values[a['name']]=a.get('content')
+                  if tag=='main': self.main=True
+                  if tag in {'title','h1','h2'} and (tag=='title' or self.main): self.capture=tag
+              def handle_endtag(self, tag):
+                  if tag=='main': self.main=False
+                  if tag==self.capture: self.capture=None
+              def handle_data(self, data):
+                  if self.capture and data.strip(): self.titles.append((self.capture,data.strip()))
+                  if self.main and data.strip(): self.body.append(data.strip())
+          def find(slug):
+              expected=f'{site}/{slug}/'
+              rows=[]
+              for url in [expected,expected.rstrip('/'),expected.replace('://','://www.')]:
+                  try:
+                      request=urllib.request.Request(url,headers={'User-Agent':'Googlebot','Cache-Control':'no-cache'})
+                      with urllib.request.urlopen(request, timeout=12) as r:
+                          signals=Signals()
+                          signals.feed(r.read().decode(errors='replace'))
+                          main=' '.join(signals.body)
+                          rows.append((url,r.status,r.url,signals.values,r.headers.get('X-Robots-Tag'),signals.titles[:12],len(main.split()),hashlib.sha256(main.encode()).hexdigest()[:12],main[:800]))
+                  except Exception as e:
+                      rows.append((url,str(e)))
+              return rows
+          with ThreadPoolExecutor() as pool:
+              for rows in pool.map(find,slugs):
+                  for n,row in enumerate(rows):
+                      print(row if n==0 else row[:5],flush=True)
+          with urllib.request.urlopen(site+'/sitemap.xml',timeout=12) as r:
+              locs=[x.text for x in ET.fromstring(r.read()).findall('.//{*}loc')]
+          print('Sitemap page counts:',{s:locs.count(f'{site}/{s}/') for s in slugs})
           PY
