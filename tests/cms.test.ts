@@ -273,7 +273,7 @@ test('imported Markdown tables retain their rows and renderable alignment', () =
 
 test('social crawlers can access public media and get story image metadata', async () => {
  const {default: robots} = await import('../app/robots');
- const {SITE_URL, storyMetadata} = await import('../lib/seo');
+ const {SITE_URL, storyMetadata, storyJsonLd} = await import('../lib/seo');
  const previous = process.env.NEXT_PUBLIC_ALLOW_INDEXING;
  try {
   process.env.NEXT_PUBLIC_ALLOW_INDEXING = 'true';
@@ -286,14 +286,25 @@ test('social crawlers can access public media and get story image metadata', asy
  }
 
  const imageUrl = '/api/media/11111111-1111-4111-8111-111111111111';
- const image = {url:SITE_URL+imageUrl+'/', alt:'Cricket at dusk'};
+ const image = {url:SITE_URL+imageUrl+'/social/', alt:'Cricket at dusk'};
  for (const [kind, path] of [['article','/articles/story/'],['news','/news/story/']] as const) {
   const item = {title:'Story',imageUrl,imageAlt:image.alt};
   const metadata = storyMetadata(item,path,kind);
-  assert.deepEqual(metadata.openGraph?.images,[{...image,secureUrl:image.url.startsWith('https://')?image.url:undefined}]);
+  assert.deepEqual(metadata.openGraph?.images,[{...image,secureUrl:image.url.startsWith('https://')?image.url:undefined,width:1200,height:630,type:'image/jpeg'}]);
   assert.deepEqual(metadata.twitter,{card:'summary_large_image', title:'Story', description:'Cricket news and analysis from The Cricket Lens', images:[image]});
+  assert.deepEqual(storyJsonLd(item,path,kind).image,[SITE_URL+imageUrl+'/']);
   const socialImage = 'https://example.com/other.jpg';
   assert.deepEqual(storyMetadata({...item,socialImage},path,kind).twitter?.images,[{...image,url:socialImage}]);
   assert.deepEqual(storyMetadata({title:'Unillustrated story'},path,kind).twitter,{card:'summary', title:'Unillustrated story', description:'Cricket news and analysis from The Cricket Lens', images:[]});
  }
+});
+
+test('uploaded covers produce a 1200 by 630 JPEG for social previews', async () => {
+ const {default: sharp} = await import('sharp');
+ const {renderSocialImage} = await import('../lib/cms/social-image');
+ const portrait = await sharp({create:{width:300,height:600,channels:4,background:'#f4eaca'}}).png().toBuffer();
+ const image = await renderSocialImage(portrait);
+ const {format,width,height} = await sharp(image).metadata();
+ assert.deepEqual({format,width,height},{format:'jpeg',width:1200,height:630});
+ assert.ok(image.length<500_000);
 });

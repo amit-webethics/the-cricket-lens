@@ -30,13 +30,17 @@ async function verify() {
     assert.ok(image, platform + ' could not find ' + name + ' in the HTML head');
     assert.equal(tag(html,'og:image:secure_url'),tag(html,'og:image'));
     assert.equal(tag(html,'twitter:card'),'summary_large_image');
+    assert.equal(tag(html,'og:image:width'),'1200');
+    assert.equal(tag(html,'og:image:height'),'630');
+    assert.equal(tag(html,'og:image:type'),'image/jpeg');
     const url = new URL(image);
+    assert.match(url.pathname,/\/social\/$/);
     assert.equal(url.protocol,'https:');
     if(url.origin===site && url.pathname.startsWith('/api/media/'))assert.ok(url.pathname.endsWith('/'));
     const picture = await get(image,agent,{redirect:'error'});
     assert.equal(picture.status,200);
     const type = picture.headers.get('content-type');
-    assert.match(type,/^image\//i);
+    assert.equal(type,'image/jpeg');
     const bytes = (await picture.arrayBuffer()).byteLength;
     assert.ok(bytes>0 && bytes<5*1024*1024);
     console.log(platform+' crawler received '+type+' ('+bytes+' bytes) from the URL in '+name);
