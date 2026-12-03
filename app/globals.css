@@ -23,9 +23,9 @@ body{background:#f5f6fa}.shell{max-width:1480px;padding:0 32px;background:#fff}:
 .byline{gap:14px;margin-top:30px;padding-top:22px;font-size:13px}
 .author-avatar{width:44px;height:44px;background:var(--brand);color:var(--on-brand);border-radius:50%}
 .byline>div>span,.article-date{font-size:12px;color:#6c7280}
-.article-image{max-width:1100px;height:auto;margin:0 auto;overflow:hidden;border-radius:6px;background:#ececf7}
+.article-image{max-width:1100px;height:auto;margin:0 auto;overflow:hidden;border-radius:6px}
 .article-image>.article-cover,.article-image>.art{width:100%;height:auto;aspect-ratio:2 / 1;object-fit:cover}
-.article-image figcaption{position:static;background:#f0f0f7;color:#62687a;font-size:11px;line-height:1.6;padding:10px 15px;overflow-wrap:anywhere}
+.article-image figcaption{position:static;background:transparent;color:var(--muted);font-size:11px;line-height:1.6;padding:8px 0 0;text-align:center;overflow-wrap:anywhere}
 .article-image figcaption a{text-decoration:underline;text-underline-offset:2px}
 .article-content-layout{max-width:1050px;grid-template-columns:210px minmax(0,690px);gap:80px;margin:64px auto 80px}
 .article-content-layout aside{top:30px;border-top:3px solid var(--brand);padding-top:18px}
@@ -350,8 +350,19 @@ body[data-theme="dark"] .article-group-links a{color:var(--brand-dark-link,#b9b7
 .article-page .article-body .article-author-bio{font-size:14px;line-height:1.7;margin:0 0 16px}
 body[data-theme="dark"] .article-page .article-body .more-related-stories{border-color:#383f56}
 
+.feed-card .card-art:has(> .article-cover){height:auto;background:transparent}
+.feed-card .card-art>.article-cover{height:auto}
+
 .article-page .article-image{width:min(100%,960px);margin-inline:auto}
-.article-page .article-image>.article-cover{height:auto;aspect-ratio:auto;max-height:clamp(260px,57vh,520px);object-fit:contain}
+.article-page .article-image>.article-cover{
+ width:auto;
+ height:auto;
+ max-width:100%;
+ max-height:clamp(320px,68svh,620px);
+ aspect-ratio:auto;
+ margin-inline:auto;
+ border-radius:inherit;
+}
 .article-page .article-section-image{margin-block:16px 0}
 
 .article-share{display:flex;align-items:center;flex-wrap:wrap;gap:10px}

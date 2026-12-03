@@ -22,3 +22,7 @@ jobs:
       - run: npm run test:cms
       - run: npm run typecheck
       - run: npm run build
+      - name: Check responsive story photos in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/photo-check" --no-package-lock playwright-core
+          node .github/verify-story-photos.cjs
