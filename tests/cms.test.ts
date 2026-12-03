@@ -291,10 +291,9 @@ test('social crawlers can access public media and get story image metadata', asy
   const item = {title:'Story',imageUrl,imageAlt:image.alt};
   const metadata = storyMetadata(item,path,kind);
   assert.deepEqual(metadata.openGraph?.images,[{...image,secureUrl:image.url.startsWith('https://')?image.url:undefined}]);
-  assert.deepEqual(metadata.twitter?.images,[image]);
-  assert.equal(metadata.twitter?.card,'summary_large_image');
+  assert.deepEqual(metadata.twitter,{card:'summary_large_image', title:'Story', description:'Cricket news and analysis from The Cricket Lens', images:[image]});
   const socialImage = 'https://example.com/other.jpg';
   assert.deepEqual(storyMetadata({...item,socialImage},path,kind).twitter?.images,[{...image,url:socialImage}]);
-  assert.equal(storyMetadata({title:'Unillustrated story'},path,kind).twitter?.card,'summary');
+  assert.deepEqual(storyMetadata({title:'Unillustrated story'},path,kind).twitter,{card:'summary', title:'Unillustrated story', description:'Cricket news and analysis from The Cricket Lens', images:[]});
  }
 });
