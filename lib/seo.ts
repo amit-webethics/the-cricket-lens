@@ -9,6 +9,10 @@ function storyImageUrl(image?:string){
  if(url.origin===new URL(SITE_URL).origin&&/^\/api\/media\/[0-9a-f-]+$/i.test(url.pathname))url.pathname+='/';
  return url.toString();
 }
+export const SOCIAL_IMAGE_WIDTH = 1200;
+export const SOCIAL_IMAGE_HEIGHT = 630;
+export const SOCIAL_IMAGE_TYPE = 'image/jpeg';
+
 export function storyMetadata(item:any,path:string,kind:'article'|'news'):Metadata{
  const title=item?.seoTitle?.trim()||item?.title||'Cricket story';
  const description=(item?.seoDescription?.trim()||item?.description||item?.summary||'Cricket news and analysis from The Cricket Lens').replace(/<[^>]*>/g,' ').slice(0,180);
@@ -16,8 +20,20 @@ export function storyMetadata(item:any,path:string,kind:'article'|'news'):Metada
  const ogDescription=item?.ogDescription?.trim()||description;
  const image=storyImageUrl(item?.socialImage||item?.imageUrl);
  const url=absoluteUrl(path);
- const images=image?[{url:image,alt:item?.imageAlt||title}]:[];
- return {title,description,keywords:seoKeywords(item),alternates:{canonical:url},openGraph:{type:'article',url,siteName:'The Cricket Lens',title:ogTitle,description:ogDescription,images:images.map(photo=>({...photo,secureUrl:photo.url.startsWith('https://')?photo.url:undefined})),publishedTime:item?.publishedAt||undefined,modifiedTime:item?.updatedAt||undefined,authors:[item?.author||'The Cricket Lens']},twitter:{card:images.length?'summary_large_image':'summary',title:ogTitle,description:ogDescription,images},robots:item?.label?{index:false,follow:false}:undefined};
+ const mediaImage=image&&new URL(image);
+ const localUpload=mediaImage&&mediaImage.origin===new URL(SITE_URL).origin&&/^\/api\/media\/[0-9a-f-]+\/$/i.test(mediaImage.pathname);
+ if(localUpload&&mediaImage){
+  mediaImage.pathname+='social/';
+  mediaImage.search='';
+  mediaImage.hash='';
+ }
+ const images=image?[{url:localUpload&&mediaImage?mediaImage.toString():image,alt:item?.imageAlt||title}]:[];
+ const openGraphImages=images.map(photo=>({
+  ...photo,
+  secureUrl:photo.url.startsWith('https://')?photo.url:undefined,
+  ...(localUpload?{width:SOCIAL_IMAGE_WIDTH,height:SOCIAL_IMAGE_HEIGHT,type:SOCIAL_IMAGE_TYPE}:{}),
+ }));
+ return {title,description,keywords:seoKeywords(item),alternates:{canonical:url},openGraph:{type:'article',url,siteName:'The Cricket Lens',title:ogTitle,description:ogDescription,images:openGraphImages,publishedTime:item?.publishedAt||undefined,modifiedTime:item?.updatedAt||undefined,authors:[item?.author||'The Cricket Lens']},twitter:{card:images.length?'summary_large_image':'summary',title:ogTitle,description:ogDescription,images},robots:item?.label?{index:false,follow:false}:undefined};
 }
 export function storyJsonLd(item:any,path:string,kind:'article'|'news'){
  const image=storyImageUrl(item?.socialImage||item?.imageUrl);
