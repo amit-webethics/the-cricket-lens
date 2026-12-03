@@ -1,34 +1,48 @@
-name: Verify CMS changes
+name: Verify canonical domains
 on:
   push:
     branches: [codex/verify-cms-upload-parent]
 permissions:
   contents: read
 jobs:
-  verify:
+  redirects:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
-      NEON_AUTH_BASE_URL: 'https://example.invalid/auth'
-      NEON_AUTH_COOKIE_SECRET: 'testing-only-cookie-secret-for-next-build'
+    timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run test:cms
-      - run: npm run typecheck
-      - run: npm run build
-  live:
-    name: Verify deployed social preview metadata
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node .github/verify-live-social-preview.cjs
+      - name: Trace public redirects
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re, urllib.request, urllib.error
+          from concurrent.futures import ThreadPoolExecutor
+          from urllib.parse import urljoin
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          def trace(url):
+              opener = urllib.request.build_opener(NoRedirect)
+              rows = []
+              for _ in range(7):
+                  try:
+                      response = opener.open(url, timeout=9)
+                  except urllib.error.HTTPError as error:
+                      response = error
+                  except Exception as error:
+                      rows.append((url, str(error)))
+                      break
+                  with response:
+                      loc = response.headers.get("Location")
+                      rows.append((url, response.code, loc))
+                      if response.code not in [301, 302, 303, 307, 308] or not loc:
+                          if response.code == 200:
+                              html = response.read(400000).decode('utf-8', errors='replace')
+                              rows.extend(re.findall(r'<(?:link|meta)\b[^>]*(?:rel="canonical"|name="robots")[^>]*>',html))
+                          break
+                      url = urljoin(url, loc)
+              return rows
+          urls = ['http://thecriclens.com/','http://www.thecriclens.com/','https://www.thecriclens.com/','https://thecriclens.com/','https://www.thecriclens.com/articles/india-test-report-card-gautam-gambhir/?redirect_check=1']
+          with ThreadPoolExecutor() as pool:
+              for rows in pool.map(trace, urls):
+                  for row in rows: print(row)
+                  print()
+          PY
