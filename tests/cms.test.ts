@@ -1,4 +1,5 @@
 import {test,before,after} from 'node:test';
+import {parseArticleTable} from '../lib/cms/article-table';
 import {fillEditorFromSource} from '../lib/cms/editor-source';
 import {classifyStory,suggestDraftMetadata} from '../lib/cms/story-suggestions';
 import {draftMarkdownTemplate,parseDraftMarkdown} from '../lib/cms/draft-markdown';
@@ -212,4 +213,21 @@ test('source fetch preserves editable sections and suggests an image',()=>{
  assert.ok(!news.details.includes(source.text));
  const fallback=fillEditorFromSource('articles',{}, {...source,sections:[]});
  assert.deepEqual(fallback.sections,[{heading:'Source text',body:[source.text]}]);
+});
+
+
+test('imported Markdown tables retain their rows and renderable alignment', () => {
+ const source = '# Cricket\n\n## 1. Test report card\n\n**Short introduction**\nIntro.\n\n### Record\n\nBefore the table.\n\n| Team | W–L–D | Points |\n| :--- | :---: | ---: |\n| India | 9–10–5 | 76 |\n| A \\| B | 1–0–0 | 12 |\n\nAfter the table.';
+ const section = parseDraftMarkdown(source).articles[0].sections[0];
+ assert.equal(section.body.length, 3);
+ assert.equal(section.body[0], 'Before the table.');
+ assert.deepEqual(parseArticleTable(section.body[1]), {
+   headers:['Team','W–L–D','Points'],alignments:['left','center','right'],
+   rows:[['India','9–10–5','76'],['A | B','1–0–0','12']],
+ });
+ assert.equal(section.body[2], 'After the table.');
+ assert.equal(parseArticleTable(section.body[0]), null);
+ assert.equal(parseArticleTable('A | B\nnot a delimiter | still text'), null);
+ assert.equal(parseArticleTable('| A | B |\n| --- | --- |\n| missing |'), null);
+ assert.deepEqual(parseArticleTable('Team | Points\n--- | ---:\nIndia | 76')?.rows, [['India','76']]);
 });

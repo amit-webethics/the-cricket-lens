@@ -11,9 +11,21 @@ import {ArrowLeft, ArrowUpRight} from 'lucide-react';
 import {articles} from '../../../lib/articles';
 import Art from '../../../components/Art';
 import {publicContent} from '../../../lib/cms/public';
+import {parseArticleTable} from '../../../lib/cms/article-table';
 
 export function generateStaticParams(){return articles.map(a=>({slug:a.slug}))}
 export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const {articles:published}=await publicContent();const item=published.find(a=>a.slug===slug);return item?storyMetadata(item,`/articles/${slug}/`,'article'):{title:'Story not found',robots:{index:false}};}
+
+function ArticleBodyBlock({text,heading}:{text:string;heading:string}){
+  const table=parseArticleTable(text);
+  if(!table)return <p>{text}</p>;
+  return <div className="article-table-scroll" role="region" aria-label={`${heading} — data table`} tabIndex={0}>
+    <table className="article-data-table" aria-label={heading}>
+      <thead><tr>{table.headers.map((cell,i)=><th key={i} scope="col" style={{textAlign:table.alignments[i]}}>{cell}</th>)}</tr></thead>
+      <tbody>{table.rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j} style={{textAlign:table.alignments[j]}}>{cell}</td>)}</tr>)}</tbody>
+    </table>
+  </div>;
+}
 
 function PhotoCredit({credit}:{credit?:string}){
   if(!credit)return null;
@@ -43,7 +55,7 @@ export default async function Article({params}:{params:Promise<{slug:string}>}){
     <div className="article-content-layout">
       <div className="article-body">
         {a.label&&<div className="draft-notice"><b>Editorial draft</b><p>This sample match report is awaiting scorecard verification. It is shown here for design review.</p></div>}
-        {a.sections.map((s,i)=><section id={`section-${i}`} key={i}><h2>{s.heading}</h2>{s.body.map((p,n)=><p key={n}>{p}</p>)}{s.image&&<figure className="article-image article-section-image"><img className="article-cover" src={s.image.url} alt={s.image.alt} loading="lazy"/><PhotoCredit credit={s.image.credit}/></figure>}</section>)}
+        {a.sections.map((s,i)=><section id={`section-${i}`} key={i}><h2>{s.heading}</h2>{s.body.map((p,n)=><ArticleBodyBlock key={n} text={p} heading={s.heading}/>)}{s.image&&<figure className="article-image article-section-image"><img className="article-cover" src={s.image.url} alt={s.image.alt} loading="lazy"/><PhotoCredit credit={s.image.credit}/></figure>}</section>)}
         {a.correctionNote&&<div className="draft-notice"><b>Update / correction</b><p>{a.correctionNote}</p><small>Updated {a.updatedAt?new Date(a.updatedAt).toLocaleDateString('en-IN'):''}</small></div>}
         {a.scorecard&&<div className="article-score-action"><Link className="scorecard-link" href={`/scorecards/${a.slug}/`}>View full scorecard <ArrowUpRight size={16}/></Link></div>}
         <div className="article-end">● <span>THE CRICKET LENS</span></div>
