@@ -22,7 +22,13 @@ jobs:
       - run: npm run test:cms
       - run: npm run typecheck
       - run: npm run build
-      - name: Check responsive story photos in Chromium
-        run: |
-          npm install --prefix "$RUNNER_TEMP/photo-check" --no-package-lock playwright-core
-          node .github/verify-story-photos.cjs
+  live:
+    name: Verify deployed social preview metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/verify-live-social-preview.cjs

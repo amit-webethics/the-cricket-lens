@@ -270,3 +270,31 @@ test('imported Markdown tables retain their rows and renderable alignment', () =
  assert.equal(parseArticleTable('| A | B |\n| --- | --- |\n| missing |'), null);
  assert.deepEqual(parseArticleTable('Team | Points\n--- | ---:\nIndia | 76')?.rows, [['India','76']]);
 });
+
+test('social crawlers can access public media and get story image metadata', async () => {
+ const {default: robots} = await import('../app/robots');
+ const {SITE_URL, storyMetadata} = await import('../lib/seo');
+ const previous = process.env.NEXT_PUBLIC_ALLOW_INDEXING;
+ try {
+  process.env.NEXT_PUBLIC_ALLOW_INDEXING = 'true';
+  assert.deepEqual(robots().rules, [{userAgent:'*', allow:['/','/api/media/'], disallow:['/admin/','/api/']}]);
+  process.env.NEXT_PUBLIC_ALLOW_INDEXING = 'false';
+  assert.deepEqual(robots().rules, [{userAgent:'*', disallow:'/'}]);
+ } finally {
+  if (previous === undefined) delete process.env.NEXT_PUBLIC_ALLOW_INDEXING;
+  else process.env.NEXT_PUBLIC_ALLOW_INDEXING = previous;
+ }
+
+ const imageUrl = '/api/media/11111111-1111-4111-8111-111111111111';
+ const image = {url:SITE_URL+imageUrl+'/', alt:'Cricket at dusk'};
+ for (const [kind, path] of [['article','/articles/story/'],['news','/news/story/']] as const) {
+  const item = {title:'Story',imageUrl,imageAlt:image.alt};
+  const metadata = storyMetadata(item,path,kind);
+  assert.deepEqual(metadata.openGraph?.images,[{...image,secureUrl:image.url.startsWith('https://')?image.url:undefined}]);
+  assert.deepEqual(metadata.twitter?.images,[image]);
+  assert.equal(metadata.twitter?.card,'summary_large_image');
+  const socialImage = 'https://example.com/other.jpg';
+  assert.deepEqual(storyMetadata({...item,socialImage},path,kind).twitter?.images,[{...image,url:socialImage}]);
+  assert.equal(storyMetadata({title:'Unillustrated story'},path,kind).twitter?.card,'summary');
+ }
+});
