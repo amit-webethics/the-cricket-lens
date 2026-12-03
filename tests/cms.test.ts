@@ -1,4 +1,5 @@
 import {test,before,after} from 'node:test';
+import {MAX_IMAGE_UPLOAD_BYTES} from '../lib/cms/media-upload';
 import {parseArticleTable} from '../lib/cms/article-table';
 import {fillEditorFromSource} from '../lib/cms/editor-source';
 import {classifyStory,suggestDraftMetadata} from '../lib/cms/story-suggestions';
@@ -55,6 +56,21 @@ test('Instagram retries check the same container before publishing again', async
 const route=(method:string,path:string,body?:unknown,requestOrigin=origin)=>{const req=new NextRequest(`${origin}/api/admin/${path}`,{method,headers:{...(body?{'content-type':'application/json'}:{}),origin:requestOrigin},...(body?{body:JSON.stringify(body)}:{})});return ({GET,POST} as any)[method](req,{params:Promise.resolve({path:path.split('/')})});};
 before(async()=>{engine=await PGlite.create();await engine.exec(await readFile(join(process.cwd(),'db/001_cms.sql'),'utf8'));sql=adapter(engine);store=createContentStore(sql);process.env.DATABASE_URL='postgresql://test-only-unconnected';process.env.ADMIN_EMAIL='editor@example.com';process.env.ADMIN_PASSWORD_HASH=`scrypt:${salt}:${scryptSync('correct-test-password',salt,64).toString('hex')}`;});
 after(async()=>{await engine?.close();});
+test('media limit migration accepts 4 MB and rejects larger images', async () => {
+ const insert = (size: number, filename: string) => engine.query(
+  "INSERT INTO cms_media(filename,mime_type,bytes,alt) VALUES ($1,'image/png',$2,'Test image')",
+  [filename,new Uint8Array(size)],
+ );
+ await insert(1024,'existing.png');
+ const migration = await readFile(join(process.cwd(),'db/007_media_upload_limit.sql'),'utf8');
+ await engine.exec(migration);
+ await engine.exec(migration);
+ await insert(MAX_IMAGE_UPLOAD_BYTES,'maximum.png');
+ await assert.rejects(insert(MAX_IMAGE_UPLOAD_BYTES+1,'too-large.png'),{code:'23514'});
+ const {rows} = await engine.query('SELECT filename FROM cms_media ORDER BY filename');
+ assert.deepEqual(rows,[{filename:'existing.png'},{filename:'maximum.png'}]);
+});
+
 test('PostgreSQL admin publishing lifecycle',async t=>{
  await t.test('API rejects anonymous and cross-site mutations',async()=>{assert.equal((await route('GET','articles')).status,401);assert.equal((await route('POST','login',{email:'editor@example.com',password:'correct-test-password'},'https://bad.example')).status,403);});
  await t.test('password checks and hashed sessions work',async()=>{assert.equal(await login('editor@example.com','wrong-password',()=>sql),null);assert.equal(verifyPassword('anything','broken'),false);token=(await login('editor@example.com','correct-test-password',()=>sql))!;assert.ok(token);assert.equal(await validSession(token,()=>sql),true);const rows=await engine.query<any>('SELECT token_hash FROM cms_sessions');assert.equal(rows.rows[0].token_hash,hash(token));assert.notEqual(rows.rows[0].token_hash,token);});
@@ -111,13 +127,36 @@ test('PostgreSQL admin publishing lifecycle',async t=>{
   const child=await store.saveEntry('articles',childData);
   assert.equal(child.data.parentArticleId,main.id);
   assert.equal(child.data.childOrder,2);
-  await assert.rejects(store.saveEntry('articles',{...childData,parentArticleId:article.id},child.id,child.revision),/saved as a main/);
+  const otherChild=await store.saveEntry('articles',{...childData,slug:'group-other-child'});
+  await assert.rejects(store.saveEntry('articles',{...childData,parentArticleId:otherChild.id},child.id,child.revision),/standalone or main/);
+  await assert.rejects(store.saveEntry('articles',{...childData,parentArticleId:'11111111-1111-4111-8111-111111111111'},child.id,child.revision),/standalone or main/);
   await assert.rejects(store.saveEntry('articles',{...childData,parentArticleId:child.id},child.id,child.revision),/different article/);
   await assert.rejects(store.saveEntry('articles',{...main.data,articleRole:'standalone'},main.id,main.revision),/still has child articles/);
   const archived=await store.saveEntry('articles',{...main.data,status:'archived'},main.id,main.revision);
   assert.equal(archived.status,'archived');
   const reloaded=(await store.listEntries('articles')).find(record=>record.id===child.id);
   assert.equal(reloaded?.data.parentArticleId,main.id);
+ });
+ await t.test('creating and editing child articles promotes standalone and legacy parents atomically',async()=>{
+  const base={...article.data,status:'draft',verified:false};
+  const standalone=await store.saveEntry('articles',{...base,slug:'standalone-parent'});
+  const legacy=await store.saveEntry('articles',{...base,slug:'legacy-parent'});
+  await sql`UPDATE cms_records SET data=data - 'articleRole' WHERE id=${legacy.id}`;
+  const childData={...base,slug:'new-group-child',articleRole:'child',parentArticleId:legacy.id};
+  const child=await store.saveEntry('articles',childData);
+  const find=async(id:string)=>(await store.listEntries('articles')).find(row=>row.id===id)!;
+  const promotedLegacy=await find(legacy.id);
+  assert.equal(promotedLegacy.data.articleRole,'main');
+  assert.equal(promotedLegacy.revision,legacy.revision+1);
+  assert.equal(promotedLegacy.status,legacy.status);
+  assert.equal(promotedLegacy.data.description,legacy.data.description);
+  const edit={...childData,parentArticleId:standalone.id};
+  await assert.rejects(store.saveEntry('articles',edit,child.id,child.revision+1),/EDIT_CONFLICT/);
+  assert.equal((await find(standalone.id)).data.articleRole,'standalone');
+  const updated=await store.saveEntry('articles',edit,child.id,child.revision);
+  assert.equal(updated.data.parentArticleId,standalone.id);
+  assert.equal((await find(standalone.id)).data.articleRole,'main');
+  assert.equal((await find(standalone.id)).revision,standalone.revision+1);
  });
  await t.test('unsafe content URLs and missing authors are rejected',async()=>{await assert.rejects(store.saveEntry('articles',{...article.data,slug:'bad-image',imageUrl:'javascript:alert(1)'}));await assert.rejects(store.saveEntry('articles',{...article.data,slug:'bad-author',authorId:'11111111-1111-4111-8111-111111111111'}),/active category and author/);});
  await t.test('news uses verified publishing workflow',async()=>{const draft=await store.saveEntry('news',{title:'Squad announcement',slug:'squad-announcement',status:'draft',summary:'An official squad update.',sourceLabel:'BCCI',sourceUrl:'https://www.bcci.tv/',team:'India',verified:false});assert.equal((await store.listEntries('news',true)).length,0);await assert.rejects(store.saveEntry('news',{...draft.data,status:'published'},draft.id,draft.revision));await store.saveEntry('news',{...draft.data,status:'published',verified:true},draft.id,draft.revision);assert.equal((await store.listEntries('news',true)).length,1);});

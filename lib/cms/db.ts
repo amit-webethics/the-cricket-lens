@@ -23,13 +23,18 @@ async function validateArticleGroup(tx:postgres.TransactionSql,data:ArticleGroup
  const articles=await tx`SELECT id,data->>'articleRole' AS role FROM cms_records
   WHERE kind='articles' AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(${tx.json(ids)}::jsonb))
   ORDER BY id FOR UPDATE`;
- if(parentId&&!articles.some(article=>article.id===parentId&&article.role==='main')){
-  throw new Error('Choose an article that is saved as a main article');
+ const parent=articles.find(article=>article.id===parentId);
+ if(parentId&&(!parent||(parent.role!==null&&parent.role!=='standalone'&&parent.role!=='main'))){
+  throw new Error('Choose a standalone or main article');
  }
  if(id&&data.articleRole!=='main'&&articles.some(article=>article.id===id&&article.role==='main')){
   const children=await tx`SELECT id FROM cms_records WHERE kind='articles'
    AND data->>'articleRole'='child' AND data->>'parentArticleId'=${id} LIMIT 1`;
   if(children.length)throw new Error('This entry still has child articles. Move or unlink them before changing its role.');
+ }
+ if(parent&&parent.role!=='main'){
+  await tx`UPDATE cms_records SET data=data || '{"articleRole":"main","parentArticleId":"","childOrder":null}'::jsonb,
+   revision=revision+1, updated_at=now() WHERE id=${parent.id}`;
  }
 }
 

@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react';
 import {api} from './AdminShell';
+import {MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB} from '../../lib/cms/media-upload';
 
 type Article = {id: string; title: string; slug: string; description: string; cover: string};
 type Account = {id: string; username: string};
@@ -106,8 +107,8 @@ export default function InstagramComposer() {
     let photo = selected.cover;
     if (file) {
       const description = alt.trim();
-      if ((file.type && file.type !== 'image/jpeg') || !file.size || file.size > 2_097_152 || !description) {
-        throw new Error('Choose a JPEG under 2 MB and provide alternative text.');
+      if ((file.type && file.type !== 'image/jpeg') || !file.size || file.size > MAX_IMAGE_UPLOAD_BYTES || !description) {
+        throw new Error(`Choose a JPEG up to ${MAX_IMAGE_UPLOAD_MB} MB and provide alternative text.`);
       }
       if (lastUpload.current?.file !== file || lastUpload.current.alt !== description) {
         const upload = new FormData();
@@ -192,7 +193,7 @@ export default function InstagramComposer() {
                   <small>{file?.name || (selected?.cover ? 'Using the article cover' : 'Choose an image for this post')}</small>
                 </span>
               </label>
-              <small id="instagram-image-hint">JPEG under 2 MB</small>
+              <small id="instagram-image-hint">JPEG up to {MAX_IMAGE_UPLOAD_MB} MB</small>
             </div>}
             {file && !prepared && !published && <label>Alternative text
               <input maxLength={250} value={alt} onChange={event => setAlt(event.target.value)} disabled={busy}/>

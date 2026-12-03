@@ -14,10 +14,7 @@ type Props = {
 
 export default function ArticleGroupSettings({articleId, articles, value, onChange}: Props) {
   const role = value.articleRole ?? 'standalone';
-  const mainArticles = articles.filter(article =>
-    article.id !== articleId && article.data.articleRole === 'main' &&
-    (article.status !== 'archived' || article.id === value.parentArticleId),
-  );
+  const parentOptions = articles.filter(article => article.id !== articleId);
   const children = articleId ? articles.filter(article =>
     article.data.articleRole === 'child' && article.data.parentArticleId === articleId,
   ).sort((a, b) => compareChildOrder(a.data, b.data)) : [];
@@ -40,11 +37,11 @@ export default function ArticleGroupSettings({articleId, articles, value, onChan
           <span className="admin-field-label">Main article</span>
           <select value={value.parentArticleId ?? ''} required onChange={event => onChange({parentArticleId: event.target.value})}>
             <option value="">Choose a main article</option>
-            {mainArticles.map(article => <option key={article.id} value={article.id}>
-              {article.title}{article.status === 'published' ? '' : ` (${article.status})`}
+            {parentOptions.map(article => <option key={article.id} value={article.id} disabled={article.data.articleRole === 'child'}>
+              {article.title}{article.status === 'published' ? '' : ` (${article.status})`}{article.data.articleRole === 'child' ? ' — child article' : ''}
             </option>)}
           </select>
-          {!mainArticles.length && <small>Save an article with the Main article role to make it available here.</small>}
+          <small>Standalone articles become main articles when you save. Child articles can be selected after changing their role.</small>
         </label>
         <label>
           <span className="admin-field-label">Order under main article</span>
