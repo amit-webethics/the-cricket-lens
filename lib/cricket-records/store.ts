@@ -28,18 +28,21 @@ function recordsCredentials(){
  if(!key)throw new Error('Configure RAPIDAPI_RECORDS_KEY or RAPIDAPI_KEY on the server.');
  return {key,keySource};
 }
-async function reserveRecordsRequest(x:{statsType:string;matchType:number;year:number;team:number;opponent:number}){
+async function reserveRecordsRequest(x:DatasetInput){
+ // The schema validates matchType at runtime; narrow the inferred optional property before SQL interpolation.
+ const matchType=x.matchType;
+ if(matchType!==1&&matchType!==2&&matchType!==3)throw new Error('Invalid record match type.');
  const sql=database();
  const id=await sql.begin(async tx=>{
   await tx`SELECT id FROM cricket_record_sync_lock WHERE id=1 FOR UPDATE`;
   const [usage]=await tx`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
   if(usage.used>=recordBudget())throw new Error('Records API request budget reached.');
-  const pending=await tx`SELECT id FROM cricket_record_sync_attempts WHERE stats_type=${x.statsType} AND match_type=${x.matchType}
+  const pending=await tx`SELECT id FROM cricket_record_sync_attempts WHERE stats_type=${x.statsType} AND match_type=${matchType}
    AND record_year=${x.year} AND team_id=${x.team} AND opponent_id=${x.opponent}
    AND status='running' AND started_at>now()-interval '2 minutes' LIMIT 1`;
   if(pending.length)throw new Error('This dataset is already synchronizing.');
   const [attempt]=await tx`INSERT INTO cricket_record_sync_attempts(stats_type,match_type,record_year,team_id,opponent_id)
-   VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent}) RETURNING id::text`;
+   VALUES(${x.statsType},${matchType},${x.year},${x.team},${x.opponent}) RETURNING id::text`;
   return String(attempt.id);
  });
  return id;
