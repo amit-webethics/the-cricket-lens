@@ -70,10 +70,10 @@ function unwrapRecordsResponse(value:unknown):unknown{
  return candidates.length===1?candidates[0]:decoded;
 }
 export function providerResponseSummary(value:unknown,secret:string){
- const redact=(message:string)=>message.split(secret||'\\0').join('[redacted]')
-  .replace(/(?:https?:\\/\\/)[^\\s"'<>]+/gi,'[url redacted]')
+ const redact=(message:string)=>message.split(secret||'\0').join('[redacted]')
+  .replace(/https?:\/\/[^\s"'<>]+/gi,'[url redacted]')
   .replace(/[A-Za-z0-9_+=./-]{24,}/g,'[redacted]')
-  .replace(/[\\r\\n\\t]+/g,' ').slice(0,240);
+  .replace(/[\r\n\t]+/g,' ').slice(0,240);
  const describe=(v:unknown)=>Array.isArray(v)?'array('+v.length+')':v===null?'null':typeof v;
  const root=recordObject(value);
  const decoded=recordObject(decodeJsonString(value));
