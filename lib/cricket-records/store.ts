@@ -85,6 +85,8 @@ export async function syncRecordDataset(input:DatasetInput,options:{missingOnly?
   if(problem)throw new Error(problem);
   const snapshot=parseRecordsResponse(upstream.payload);
   await sql.begin(async tx=>{
+   // Serialize completion with new reservations, so a missing-only request cannot race a successful save.
+   await tx`SELECT id FROM cricket_record_sync_lock WHERE id=1 FOR UPDATE`;
    await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters,player_ids)
     VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))},${tx.json(snapshot.playerIds)})
     ON CONFLICT(stats_type,match_type,record_year,team_id,opponent_id) DO UPDATE
