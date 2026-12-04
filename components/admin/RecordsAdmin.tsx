@@ -2,7 +2,8 @@
 import {useEffect,useState} from 'react';
 import {api} from './AdminShell';
 import {initialDatasets,recordCategories,recordFormats,recordTeams,type DatasetInput} from '../../lib/cricket-records/contract';
-type Status={used:number;limit:number;datasets:number;enabled:boolean;queue:{total:number;pending:number;due:number;running:number;failed:number;paused:boolean};attempts:{id:string;stats_type:string;match_type:number;record_year:number;team_id:number;opponent_id:number;started_at:string;status:string;row_count:number|null;error_message:string|null}[]};
+type EnvironmentDiagnostics={apiKeyConfigured:boolean;apiKeySource:string|null;apiKeyFingerprint:string|null;databaseTargetFingerprint:string|null;environment:string;functionRegion:string|null;commit:string|null};
+type Status={environmentDiagnostics?:EnvironmentDiagnostics;used:number;limit:number;datasets:number;enabled:boolean;queue:{total:number;pending:number;due:number;running:number;failed:number;paused:boolean};attempts:{id:string;stats_type:string;match_type:number;record_year:number;team_id:number;opponent_id:number;started_at:string;status:string;row_count:number|null;error_message:string|null}[]};
 type Diagnostic={ok:boolean;kind:string;url:string;keySource:string;requestHeaders:Record<string,string>;httpStatus:number|null;providerCode:number|null;headers:Record<string,string>;elapsedMs:number|null;rowCount:number|null;summary:string;error:string|null};
 export default function RecordsAdmin(){
  const [status,setStatus]=useState<Status|null>(null);
@@ -62,6 +63,15 @@ export default function RecordsAdmin(){
  <div style={{padding:24,display:'grid',gap:16}}>
  <p>Test the category endpoint or the selected record filters above. Each test uses one request from the same rolling 24-hour budget. Tests never write player datasets.</p>
  <div style={{display:'flex',gap:12,flexWrap:'wrap'}}><button className="admin-secondary" disabled={!canTest} onClick={()=>void testProvider('testCategories')}>Test API connection (categories)</button><button className="admin-secondary" disabled={!canTest} onClick={()=>void testProvider('testRecords')}>Test selected player records</button></div>
+ {status?.environmentDiagnostics&&<div style={{display:'grid',gap:6}}>
+ <h3>Runtime configuration check</h3>
+ <p>Compare fingerprints against your local environment. Neither the API key nor the database connection string is displayed. This check uses no RapidAPI requests.</p>
+ <div>Runtime: {status.environmentDiagnostics.environment} · Region: {status.environmentDiagnostics.functionRegion??'Local / unavailable'} · Commit: {status.environmentDiagnostics.commit??'Unavailable'}</div>
+ <div>API key configured: {status.environmentDiagnostics.apiKeyConfigured?'Yes':'No'} · Source: {status.environmentDiagnostics.apiKeySource??'None'}</div>
+ <div>API key fingerprint: <code>{status.environmentDiagnostics.apiKeyFingerprint??'Unavailable'}</code></div>
+ <div>Database target fingerprint: <code>{status.environmentDiagnostics.databaseTargetFingerprint??'Unavailable'}</code></div>
+ <div><button className="admin-secondary" onClick={()=>void navigator.clipboard.writeText(JSON.stringify(status.environmentDiagnostics,null,2)).then(()=>setMessage('Runtime diagnostics copied.')).catch(()=>setMessage('Unable to copy runtime diagnostics.'))}>Copy runtime configuration</button></div>
+ </div>}
  <div><b>Provider quota (last captured response): </b>{providerHeaders['x-ratelimit-requests-remaining']??'Unknown'} / {providerHeaders['x-ratelimit-requests-limit']??'Unknown'} remaining <span>· Provider quota and local budget are separate.</span></div>
  {diagnostic&&<><p><b>{diagnostic.ok?'Passed':'Failed'}</b> · HTTP {diagnostic.httpStatus??'Unavailable'}{diagnostic.providerCode!==null?' · Provider code '+diagnostic.providerCode:''}{diagnostic.elapsedMs!==null?' · '+diagnostic.elapsedMs+' ms':''}{diagnostic.rowCount!==null?' · '+diagnostic.rowCount+' player rows':''}</p>
  <p style={{overflowWrap:'anywhere'}}><b>GET </b>{diagnostic.url}</p><p>Credential source: {diagnostic.keySource} (value hidden) · Accept: application/json</p>

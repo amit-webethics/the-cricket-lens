@@ -4,13 +4,14 @@ import {sameOrigin} from '../../../../lib/cms/auth';
 import {datasetInput} from '../../../../lib/cricket-records/contract';
 import {recordSyncStatus,syncRecordDataset,readRecordDataset,diagnoseRecordsProvider} from '../../../../lib/cricket-records/store';
 import {queueStatus,seedRecordsQueue,setQueuePaused,runRecordsQueue,enqueueRecords} from '../../../../lib/cricket-records/queue';
+import {recordsEnvironmentDiagnostics} from '../../../../lib/cricket-records/environment';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function GET(){
  if(!await isAdmin())return json({error:'Unauthorized'},401);
- try{return json({...await recordSyncStatus(),queue:await queueStatus(),enabled:process.env.CRICKET_RECORDS_ENABLED==='true'});}
+ try{return json({...await recordSyncStatus(),queue:await queueStatus(),enabled:process.env.CRICKET_RECORDS_ENABLED==='true',environmentDiagnostics:recordsEnvironmentDiagnostics()});}
  catch{return json({error:'Records database unavailable. Run the migration first.'},503);}
 }
 export async function POST(request:NextRequest){
