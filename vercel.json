@@ -5,6 +5,10 @@
     {
       "path": "/api/cron/publish",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/records",
+      "schedule": "0 4 * * *"
     }
   ]
 }

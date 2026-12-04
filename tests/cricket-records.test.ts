@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {datasetInput,initialDatasets,recordsUrl,parseRecordsResponse} from '../lib/cricket-records/contract';
+
+test('45 independent base datasets per year',()=>{
+ const datasets=initialDatasets();
+ assert.equal(datasets.length,45);
+ assert.equal(new Set(datasets.map(x=>JSON.stringify(x))).size,45);
+});
+test('all-time request omits optional filters; filtered requests use provider IDs',()=>{
+ const base=datasetInput.parse({statsType:'mostRuns',matchType:1});
+ assert.equal(recordsUrl(base).href,'https://cricbuzz-cricket2.p.rapidapi.com/stats/v1/topstats/0?statsType=mostRuns&matchType=1');
+ assert.equal(recordsUrl({...base,year:2024,team:2,opponent:4}).searchParams.get('opponent'),'4');
+});
+test('invalid same-team filter is rejected',()=>{
+ assert.throws(()=>datasetInput.parse({statsType:'mostRuns',matchType:1,team:2,opponent:2}));
+});
+test('filter-only responses cannot overwrite a valid dataset',()=>{
+ assert.throws(()=>parseRecordsResponse({headers:['Batter','M','I','R','SR'],filter:{selectedTeam:'IND',selectedOpposition:'IND'}}));
+ assert.throws(()=>parseRecordsResponse({headers:['Batter'],values:[]}));
+ assert.throws(()=>parseRecordsResponse({headers:['Batter','R'],values:[{values:['Example'] }]}));
+});
+test('synthetic populated row fixture is normalized',()=>{
+ assert.deepEqual(parseRecordsResponse({headers:['Batter','R'],values:[{values:['Example','100']}]}).rows,[['Example','100']]);
+});
+
+test('documented leading player ID is not a display column',()=>{
+ const result=parseRecordsResponse({headers:['Batter','M','I','R','SR'],values:[{values:['123','Example','8','12','450','54.5']}]});
+ assert.deepEqual(result.rows,[['Example','8','12','450','54.5']]);
+ assert.deepEqual(result.playerIds,['123']);
+});
