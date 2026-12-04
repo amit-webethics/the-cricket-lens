@@ -1,5 +1,5 @@
 import {database} from '../cms/db';
-import {datasetInput, type DatasetInput, parseRecordsResponse, recordsHost, recordsUrl} from './contract';
+import {datasetInput, type DatasetInput, parseRecordsResponse, providerResponseSummary, recordsHost, recordsUrl} from './contract';
 
 export async function readRecordDataset(input:DatasetInput){
  const x=datasetInput.parse(input);
@@ -43,13 +43,18 @@ export async function syncRecordDataset(input:DatasetInput){
  });
  const url=recordsUrl(x);
  let httpStatus:number|undefined;
+ let responseSummary='';
  try{
   const response=await fetch(url,{headers:{'x-rapidapi-host':recordsHost,'x-rapidapi-key':key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
   httpStatus=response.status;
   if(!response.ok)throw new Error('Records API returned HTTP '+response.status);
   let payload:unknown;
   try{payload=await response.json();}catch{throw new Error('Provider returned no supported player rows; existing dataset preserved. Response was not valid JSON.');}
-  const snapshot=parseRecordsResponse(payload);
+  let snapshot:ReturnType<typeof parseRecordsResponse>;
+  try{snapshot=parseRecordsResponse(payload);}catch(error){
+   responseSummary=providerResponseSummary(payload,key);
+   throw error;
+  }
   await sql.begin(async tx=>{
    await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters,player_ids)
     VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))},${tx.json(snapshot.playerIds)})
@@ -60,7 +65,7 @@ export async function syncRecordDataset(input:DatasetInput){
   return {rowCount:snapshot.rows.length};
  }catch(error){
   const safeMessage=error instanceof Error&&/^(Records API returned HTTP|Provider returned|Provider row)/.test(error.message)?error.message:'Records synchronization failed.';
-  const message=safeMessage+' [HTTP '+(httpStatus??'unavailable')+'; '+url.host+url.pathname+url.search+'; credential source: '+keySource+']';
+  const message=safeMessage+' [HTTP '+(httpStatus??'unavailable')+'; '+url.host+url.pathname+url.search+'; credential source: '+keySource+']'+(responseSummary?' Provider response: '+responseSummary:'');
   await sql`UPDATE cricket_record_sync_attempts SET status='failed',finished_at=now(),error_message=${message} WHERE id=${id}::bigint`;
   throw new Error(message);
  }

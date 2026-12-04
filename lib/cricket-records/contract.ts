@@ -53,7 +53,49 @@ const payload=z.object({
  values:z.array(row).min(1),
  filter:z.record(z.string(),z.unknown()).optional()
 });
+function recordObject(value:unknown):Record<string,unknown>|null{
+ return value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
+}
+function decodeJsonString(value:unknown):unknown{
+ if(typeof value!=='string'||value.length>2_000_000)return value;
+ try{return JSON.parse(value) as unknown;}catch{return value;}
+}
+// Accept a single serialized payload or a single explicit envelope only when
+// its records schema is valid. Never infer records from arbitrary nested data.
+function unwrapRecordsResponse(value:unknown):unknown{
+ const decoded=decodeJsonString(value);
+ const root=recordObject(decoded);
+ if(!root||'headers' in root||'values' in root||root.success===false||root.ok===false||root.error||root.errors)return decoded;
+ const candidates=['data','response','result','body'].map(k=>decodeJsonString(root[k])).filter(v=>payload.safeParse(v).success);
+ return candidates.length===1?candidates[0]:decoded;
+}
+export function providerResponseSummary(value:unknown,secret:string){
+ const redact=(message:string)=>message.split(secret||'\\0').join('[redacted]')
+  .replace(/(?:https?:\\/\\/)[^\\s"'<>]+/gi,'[url redacted]')
+  .replace(/[A-Za-z0-9_+=./-]{24,}/g,'[redacted]')
+  .replace(/[\\r\\n\\t]+/g,' ').slice(0,240);
+ const describe=(v:unknown)=>Array.isArray(v)?'array('+v.length+')':v===null?'null':typeof v;
+ const root=recordObject(value);
+ const decoded=recordObject(decodeJsonString(value));
+ const obj=root??decoded;
+ const keys=obj?Object.keys(obj).slice(0,15).map(k=>/^[A-Za-z_][A-Za-z0-9_-]{0,39}$/.test(k)?redact(k):'[other]').join(', '):'none';
+ const envelopes=obj?['data','response','result','body'].filter(k=>Object.prototype.hasOwnProperty.call(obj,k)).map(k=>{
+  const child=recordObject(decodeJsonString(obj[k]));
+  return k+'='+describe(obj[k])+(child?' ('+Object.keys(child).slice(0,10).map(n=>/^[A-Za-z_][A-Za-z0-9_-]{0,39}$/.test(n)?redact(n):'[other]').join(', ')+')':'');
+ }).join('; '):'';
+ const messages:string[]=[];
+ for(const candidate of [obj,recordObject(obj?.error),recordObject(obj?.data),recordObject(obj?.response),recordObject(obj?.result),recordObject(obj?.body)]){
+  if(!candidate)continue;
+  for(const k of ['message','error','errorMessage','error_description','detail','status','code']){
+   const v=candidate[k];
+   if(typeof v==='string'&&v.length&&messages.length<3)messages.push(k+'='+redact(v));
+   else if((typeof v==='number'||typeof v==='boolean')&&messages.length<3)messages.push(k+'='+String(v));
+  }
+ }
+ return 'root='+describe(value)+'; keys='+keys+(envelopes?'; envelopes='+envelopes:'')+(messages.length?'; provider details='+messages.join(' | '):'');
+}
 export function parseRecordsResponse(value:unknown){
+ value=unwrapRecordsResponse(value);
  const result=payload.safeParse(value);
  if(!result.success){
   const object=value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;

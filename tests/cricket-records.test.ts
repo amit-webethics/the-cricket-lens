@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {datasetInput,initialDatasets,recordsUrl,parseRecordsResponse} from '../lib/cricket-records/contract';
+import {datasetInput,initialDatasets,recordsUrl,parseRecordsResponse,providerResponseSummary} from '../lib/cricket-records/contract';
 
 test('45 independent base datasets per year',()=>{
  const datasets=initialDatasets();
@@ -42,4 +42,19 @@ test('provider response fixture from all-time Test records handles empty statist
 });
 test('filter-only provider response includes safe shape diagnostics',()=>{
  assert.throws(()=>parseRecordsResponse({headers:['Batter','M','I','R','SR'],filter:{selectedMatchType:'test'}}),/headers=array\(5\); values=missing; filter=object/);
+});
+
+test('serialized or explicitly wrapped provider records are normalized',()=>{
+ const fixture={headers:['Batter','R'],values:[{values:['25','Example','100']}]};
+ for(const input of [JSON.stringify(fixture),{data:fixture},{body:JSON.stringify(fixture)}]){
+  assert.deepEqual(parseRecordsResponse(input).rows,[['Example','100']]);
+ }
+ assert.throws(()=>parseRecordsResponse({error:'failed',data:fixture}));
+ assert.throws(()=>parseRecordsResponse({data:fixture,result:fixture}));
+});
+test('diagnostics distinguish provider errors without echoing the credential',()=>{
+ const summary=providerResponseSummary({message:'Invalid subscription for secret-example-key',status:403},'secret-example-key');
+ assert.match(summary,/keys=message, status/);
+ assert.match(summary,/Invalid subscription for \[redacted\]/);
+ assert.ok(!summary.includes('secret-example-key'));
 });
