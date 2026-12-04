@@ -29,3 +29,17 @@ test('documented leading player ID is not a display column',()=>{
  assert.deepEqual(result.rows,[['Example','8','12','450','54.5']]);
  assert.deepEqual(result.playerIds,['123']);
 });
+
+test('provider response fixture from all-time Test records handles empty statistic cells',()=>{
+ const result=parseRecordsResponse({
+  filter:{matchtype:[{matchTypeId:'1',matchTypeDesc:'test'}],team:[{id:'2',teamShortName:'IND'}],selectedMatchType:'test'},
+  headers:['Batter','M','I','R','SR'],
+  values:[{values:['25','Tendulkar','200','329','15921','54.08']},{values:['4160','G Sobers','93','160','8032','']}],
+  appIndex:{seoTitle:'Cricbuzz',webURL:'www.cricbuzz.com'}
+ });
+ assert.deepEqual(result.rows,[['Tendulkar','200','329','15921','54.08'],['G Sobers','93','160','8032','']]);
+ assert.deepEqual(result.playerIds,['25','4160']);
+});
+test('filter-only provider response includes safe shape diagnostics',()=>{
+ assert.throws(()=>parseRecordsResponse({headers:['Batter','M','I','R','SR'],filter:{selectedMatchType:'test'}}),/headers=array\(5\); values=missing; filter=object/);
+});

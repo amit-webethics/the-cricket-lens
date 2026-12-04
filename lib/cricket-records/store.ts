@@ -24,7 +24,9 @@ export async function syncRecordDataset(input:DatasetInput){
  const x=datasetInput.parse(input);
  // Explicit opt-in after confirming provider storage and redistribution rights.
  if(process.env.CRICKET_RECORDS_ENABLED!=='true')throw new Error('Records import is disabled. Confirm data usage rights before enabling it.');
- const key=process.env.RAPIDAPI_RECORDS_KEY?.trim()||process.env.RAPIDAPI_KEY?.trim();
+ const recordsKey=process.env.RAPIDAPI_RECORDS_KEY?.trim();
+ const key=recordsKey||process.env.RAPIDAPI_KEY?.trim();
+ const keySource=recordsKey?'RAPIDAPI_RECORDS_KEY':'RAPIDAPI_KEY';
  if(!key)throw new Error('Configure RAPIDAPI_RECORDS_KEY or RAPIDAPI_KEY on the server.');
  const sql=database();
  const id=await sql.begin(async tx=>{
@@ -39,10 +41,15 @@ export async function syncRecordDataset(input:DatasetInput){
    VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent}) RETURNING id::text`;
   return String(attempt.id);
  });
+ const url=recordsUrl(x);
+ let httpStatus:number|undefined;
  try{
-  const response=await fetch(recordsUrl(x),{headers:{'x-rapidapi-host':recordsHost,'x-rapidapi-key':key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  const response=await fetch(url,{headers:{'x-rapidapi-host':recordsHost,'x-rapidapi-key':key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  httpStatus=response.status;
   if(!response.ok)throw new Error('Records API returned HTTP '+response.status);
-  const snapshot=parseRecordsResponse(await response.json());
+  let payload:unknown;
+  try{payload=await response.json();}catch{throw new Error('Provider returned no supported player rows; existing dataset preserved. Response was not valid JSON.');}
+  const snapshot=parseRecordsResponse(payload);
   await sql.begin(async tx=>{
    await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters,player_ids)
     VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))},${tx.json(snapshot.playerIds)})
@@ -52,7 +59,8 @@ export async function syncRecordDataset(input:DatasetInput){
   });
   return {rowCount:snapshot.rows.length};
  }catch(error){
-  const message=error instanceof Error&&/^(Records API returned HTTP|Provider returned|Provider row)/.test(error.message)?error.message:'Records synchronization failed.';
+  const safeMessage=error instanceof Error&&/^(Records API returned HTTP|Provider returned|Provider row)/.test(error.message)?error.message:'Records synchronization failed.';
+  const message=safeMessage+' [HTTP '+(httpStatus??'unavailable')+'; '+url.host+url.pathname+url.search+'; credential source: '+keySource+']';
   await sql`UPDATE cricket_record_sync_attempts SET status='failed',finished_at=now(),error_message=${message} WHERE id=${id}::bigint`;
   throw new Error(message);
  }

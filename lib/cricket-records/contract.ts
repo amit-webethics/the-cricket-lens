@@ -55,7 +55,19 @@ const payload=z.object({
 });
 export function parseRecordsResponse(value:unknown){
  const result=payload.safeParse(value);
- if(!result.success)throw new Error('Provider returned no supported player rows; existing dataset preserved.');
+ if(!result.success){
+  const object=value!==null&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:null;
+  const shape=(key:string)=>{
+   if(!object||!Object.prototype.hasOwnProperty.call(object,key))return 'missing';
+   const v=object[key];
+   return Array.isArray(v)?'array('+v.length+')':v===null?'null':typeof v;
+  };
+  const first=object&&Array.isArray(object.values)?object.values[0]:undefined;
+  const firstRow=Array.isArray(first)?first:first&&typeof first==='object'&&'values' in first?first.values:undefined;
+  const firstCells=Array.isArray(firstRow)?String(firstRow.length):'unavailable';
+  const issues=result.error.issues.slice(0,3).map(i=>i.path.map(p=>typeof p==='number'?String(p):['headers','values','filter'].includes(String(p))?String(p):'?').join('.')+':'+i.code).join(', ');
+  throw new Error('Provider returned no supported player rows; existing dataset preserved. Response shape: headers='+shape('headers')+'; values='+shape('values')+'; filter='+shape('filter')+'; first row cells='+firstCells+'; validation='+issues+'.');
+ }
  const {headers,values,filter}=result.data;
  const playerIds:(string|null)[]=[];
  const rows=values.map(r=>{
