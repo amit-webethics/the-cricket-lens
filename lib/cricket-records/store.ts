@@ -1,0 +1,59 @@
+import {database} from '../cms/db';
+import {datasetInput, type DatasetInput, parseRecordsResponse, recordsHost, recordsUrl} from './contract';
+
+export async function readRecordDataset(input:DatasetInput){
+ const x=datasetInput.parse(input);
+ const sql=database();
+ const rows=await sql`SELECT headers,rows,filters,updated_at FROM cricket_record_datasets
+ WHERE stats_type=${x.statsType} AND match_type=${x.matchType} AND record_year=${x.year}
+ AND team_id=${x.team} AND opponent_id=${x.opponent}`;
+ return rows[0]??null;
+}
+export async function recordSyncStatus(){
+ const sql=database();
+ const [usage]=await sql`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
+ const [total]=await sql`SELECT count(*)::int AS datasets FROM cricket_record_datasets`;
+ const attempts=await sql`SELECT id::text,stats_type,match_type,record_year,team_id,opponent_id,started_at,finished_at,status,row_count,error_message FROM cricket_record_sync_attempts ORDER BY started_at DESC LIMIT 50`;
+ return {used:usage.used,limit:recordBudget(),datasets:total.datasets,attempts};
+}
+function recordBudget(){
+ const n=Number(process.env.RAPIDAPI_RECORDS_REQUEST_LIMIT??45);
+ return Number.isInteger(n)&&n>=1&&n<=90?n:45;
+}
+export async function syncRecordDataset(input:DatasetInput){
+ const x=datasetInput.parse(input);
+ // Explicit opt-in after confirming provider storage and redistribution rights.
+ if(process.env.CRICKET_RECORDS_ENABLED!=='true')throw new Error('Records import is disabled. Confirm data usage rights before enabling it.');
+ const key=process.env.RAPIDAPI_RECORDS_KEY?.trim()||process.env.RAPIDAPI_KEY?.trim();
+ if(!key)throw new Error('Configure RAPIDAPI_RECORDS_KEY or RAPIDAPI_KEY on the server.');
+ const sql=database();
+ const id=await sql.begin(async tx=>{
+  await tx`SELECT id FROM cricket_record_sync_lock WHERE id=1 FOR UPDATE`;
+  const [usage]=await tx`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
+  if(usage.used>=recordBudget())throw new Error('Records API request budget reached.');
+  const pending=await tx`SELECT id FROM cricket_record_sync_attempts WHERE stats_type=${x.statsType} AND match_type=${x.matchType}
+   AND record_year=${x.year} AND team_id=${x.team} AND opponent_id=${x.opponent}
+   AND status='running' AND started_at>now()-interval '2 minutes' LIMIT 1`;
+  if(pending.length)throw new Error('This dataset is already synchronizing.');
+  const [attempt]=await tx`INSERT INTO cricket_record_sync_attempts(stats_type,match_type,record_year,team_id,opponent_id)
+   VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent}) RETURNING id::text`;
+  return String(attempt.id);
+ });
+ try{
+  const response=await fetch(recordsUrl(x),{headers:{'x-rapidapi-host':recordsHost,'x-rapidapi-key':key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error('Records API returned HTTP '+response.status);
+  const snapshot=parseRecordsResponse(await response.json());
+  await sql.begin(async tx=>{
+   await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters)
+    VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))})
+    ON CONFLICT(stats_type,match_type,record_year,team_id,opponent_id) DO UPDATE
+    SET headers=EXCLUDED.headers,rows=EXCLUDED.rows,filters=EXCLUDED.filters,updated_at=now()`;
+   await tx`UPDATE cricket_record_sync_attempts SET status='success',finished_at=now(),row_count=${snapshot.rows.length} WHERE id=${id}::bigint`;
+  });
+  return {rowCount:snapshot.rows.length};
+ }catch(error){
+  const message=error instanceof Error&&/^(Records API returned HTTP|Provider returned|Provider row)/.test(error.message)?error.message:'Records synchronization failed.';
+  await sql`UPDATE cricket_record_sync_attempts SET status='failed',finished_at=now(),error_message=${message} WHERE id=${id}::bigint`;
+  throw new Error(message);
+ }
+}
