@@ -14,7 +14,7 @@ export const recordGroups = [
   {id:'lowestEcon',label:'Best Economy'},{id:'lowestSr',label:'Best Bowling Strike Rate'}
  ]}
 ] as const;
-export const recordCategories=recordGroups.flatMap(g=>[...g.items]);
+export const recordCategories=recordGroups.flatMap<{id:string;label:string}>(g=>[...g.items]);
 export const recordFormats=[{id:1,label:'Test'},{id:2,label:'ODI'},{id:3,label:'T20I'}] as const;
 export const recordTeams=[
  {id:2,label:'India'},{id:3,label:'Pakistan'},{id:4,label:'Australia'},{id:5,label:'Sri Lanka'},
@@ -57,6 +57,13 @@ export function parseRecordsResponse(value:unknown){
  const result=payload.safeParse(value);
  if(!result.success)throw new Error('Provider returned no supported player rows; existing dataset preserved.');
  const {headers,values,filter}=result.data;
- if(values.some(r=>r.length!==headers.length))throw new Error('Provider row and header counts do not match.');
- return {headers,rows:values,filters:filter??{}};
+ const playerIds:(string|null)[]=[];
+ const rows=values.map(r=>{
+  if(r.length===headers.length+1&&typeof r[0]==='string'&&/^\d+$/.test(r[0])){
+   playerIds.push(r[0]);return r.slice(1);
+  }
+  if(r.length===headers.length){playerIds.push(null);return r;}
+  throw new Error('Provider row and header counts do not match.');
+ });
+ return {headers,rows,playerIds,filters:filter??{}};
 }

@@ -23,3 +23,9 @@ test('filter-only responses cannot overwrite a valid dataset',()=>{
 test('synthetic populated row fixture is normalized',()=>{
  assert.deepEqual(parseRecordsResponse({headers:['Batter','R'],values:[{values:['Example','100']}]}).rows,[['Example','100']]);
 });
+
+test('documented leading player ID is not a display column',()=>{
+ const result=parseRecordsResponse({headers:['Batter','M','I','R','SR'],values:[{values:['123','Example','8','12','450','54.5']}]});
+ assert.deepEqual(result.rows,[['Example','8','12','450','54.5']]);
+ assert.deepEqual(result.playerIds,['123']);
+});

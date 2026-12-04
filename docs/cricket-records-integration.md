@@ -9,3 +9,10 @@ Development foundation only; do not merge or enable production imports until the
 - Existing Cricsheet records pages and JSON files remain unchanged in this foundation. The sitemap already includes only /records/.
 - Next: confirm populated row schema and pagination, wire admin UI and protected sync endpoint, add persistent automatic queue, build single theme-aware DB-only public page, redirect old format index routes (retain existing player and match detail URLs unless separately agreed).
 - Run npm run typecheck and node --import tsx --test tests/cricket-records.test.ts before merging. Run npm run db:migrate against a development database first.
+
+## Queue implementation
+- db/009 adds durable leased jobs, pause/resume and player IDs; cron runs at 04:00 UTC daily (09:30 IST), with bounded work and a rolling 24h records budget. No automatic external calls unless CRICKET_RECORDS_ENABLED=true.
+- Automatically seeds all-time and current-year tables, unfiltered prior years, all-time/current-year team and opponent tables, and all-time head-to-head. Historical combined filters are not bulk-seeded pending provider coverage; admin can enqueue individual selections. Seven-day target refresh for base/current datasets protects import capacity; actual cadence depends on quota and backlog.
+- Populated sample documented by a third-party gateway describes a leading player ID; parser accepts and stores this separately. Exact subscribed-host response still unverified. Unknown/empty row shape stops automatic batches rather than consuming quota blindly.
+- Admin manual batch runs max eight jobs within a bounded execution window. Cron requires CRON_SECRET and a Vercel runtime supporting maxDuration=300. Confirm hosting plan and preview deployment configuration.
+- Tests: node --import tsx --test tests/cricket-records.test.ts tests/cricket-record-queue.test.ts. No database or authenticated API tests have run yet.

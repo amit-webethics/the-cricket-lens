@@ -4,7 +4,7 @@ import {datasetInput, type DatasetInput, parseRecordsResponse, recordsHost, reco
 export async function readRecordDataset(input:DatasetInput){
  const x=datasetInput.parse(input);
  const sql=database();
- const rows=await sql`SELECT headers,rows,filters,updated_at FROM cricket_record_datasets
+ const rows=await sql`SELECT headers,rows,filters,player_ids,updated_at FROM cricket_record_datasets
  WHERE stats_type=${x.statsType} AND match_type=${x.matchType} AND record_year=${x.year}
  AND team_id=${x.team} AND opponent_id=${x.opponent}`;
  return rows[0]??null;
@@ -16,7 +16,7 @@ export async function recordSyncStatus(){
  const attempts=await sql`SELECT id::text,stats_type,match_type,record_year,team_id,opponent_id,started_at,finished_at,status,row_count,error_message FROM cricket_record_sync_attempts ORDER BY started_at DESC LIMIT 50`;
  return {used:usage.used,limit:recordBudget(),datasets:total.datasets,attempts};
 }
-function recordBudget(){
+export function recordBudget(){
  const n=Number(process.env.RAPIDAPI_RECORDS_REQUEST_LIMIT??45);
  return Number.isInteger(n)&&n>=1&&n<=90?n:45;
 }
@@ -44,10 +44,10 @@ export async function syncRecordDataset(input:DatasetInput){
   if(!response.ok)throw new Error('Records API returned HTTP '+response.status);
   const snapshot=parseRecordsResponse(await response.json());
   await sql.begin(async tx=>{
-   await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters)
-    VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))})
+   await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters,player_ids)
+    VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))},${tx.json(snapshot.playerIds)})
     ON CONFLICT(stats_type,match_type,record_year,team_id,opponent_id) DO UPDATE
-    SET headers=EXCLUDED.headers,rows=EXCLUDED.rows,filters=EXCLUDED.filters,updated_at=now()`;
+    SET headers=EXCLUDED.headers,rows=EXCLUDED.rows,filters=EXCLUDED.filters,player_ids=EXCLUDED.player_ids,updated_at=now()`;
    await tx`UPDATE cricket_record_sync_attempts SET status='success',finished_at=now(),row_count=${snapshot.rows.length} WHERE id=${id}::bigint`;
   });
   return {rowCount:snapshot.rows.length};
