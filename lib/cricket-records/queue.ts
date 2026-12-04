@@ -89,7 +89,7 @@ export async function runRecordsQueue(maxJobs=45,timeBudgetMs=230000){
     due_at=now()+make_interval(hours=>${retryDelayHours(Number(job.failures)+1)}),
     lease_token=NULL,lease_until=NULL WHERE lease_token=${token}`;
    failed++;processed++;
-   if(/^(Provider returned no supported|Provider row|Records API returned HTTP (401|403|429))/.test(message)){reason=message;break;}
+   if(/^(Provider returned|Provider row|Records API returned HTTP (401|403|429))/.test(message)||/^Records API returned HTTP \d+ \(provider code (401|403|429)\)/.test(message)){reason=message;break;}
   }
  }
  return {processed,saved,failed,reason};
