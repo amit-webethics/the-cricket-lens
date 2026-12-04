@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {isAdmin} from '../../../../lib/neon/server';
 import {sameOrigin} from '../../../../lib/cms/auth';
 import {datasetInput} from '../../../../lib/cricket-records/contract';
-import {recordSyncStatus,syncRecordDataset,readRecordDataset} from '../../../../lib/cricket-records/store';
+import {recordSyncStatus,syncRecordDataset,readRecordDataset,diagnoseRecordsProvider} from '../../../../lib/cricket-records/store';
 import {queueStatus,seedRecordsQueue,setQueuePaused,runRecordsQueue,enqueueRecords} from '../../../../lib/cricket-records/queue';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -20,6 +20,12 @@ export async function POST(request:NextRequest){
  try{raw=await request.json();}catch{return json({error:'Invalid JSON'},400);}
  if(raw&&typeof raw==='object'&&'action' in raw){
   try{
+   if((raw.action==='testCategories'||raw.action==='testRecords')&&'input' in raw){
+    const input=datasetInput.safeParse(raw.input);
+    if(!input.success)return json({error:'Invalid record filters'},400);
+    try{return json(await diagnoseRecordsProvider(raw.action==='testCategories'?'categories':'records',input.data));}
+    catch(e){const message=e instanceof Error?e.message:'Diagnostic failed';return json({error:/^(Configure RAPIDAPI|Records API request budget reached|This dataset is already synchronizing)/.test(message)?message:'Diagnostic failed. Check database and server logs.'},502);}
+   }
    if(raw.action==='seed')return json(await seedRecordsQueue());
    if(raw.action==='pause')return json(await setQueuePaused(true));
    if(raw.action==='resume')return json(await setQueuePaused(false));

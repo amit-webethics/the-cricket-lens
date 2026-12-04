@@ -16,3 +16,6 @@ Development foundation only; do not merge or enable production imports until the
 - Populated sample documented by a third-party gateway describes a leading player ID; parser accepts and stores this separately. Exact subscribed-host response still unverified. Unknown/empty row shape stops automatic batches rather than consuming quota blindly.
 - Admin manual batch runs max eight jobs within a bounded execution window. Cron requires CRON_SECRET and a Vercel runtime supporting maxDuration=300. Confirm hosting plan and preview deployment configuration.
 - Tests: node --import tsx --test tests/cricket-records.test.ts tests/cricket-record-queue.test.ts. No database or authenticated API tests have run yet.
+
+### Admin API diagnostics
+Both read-only tests reserve one request in the same rolling 24-hour ledger as imports. Category requests target /stats/v1/topstats; record tests use the currently selected filters. No dataset is written. The diagnostics show HTTP and embedded provider status, allowlisted response headers, quota and sanitized response shape/error messages. Credentials and arbitrary raw response bodies are not displayed. No location override is sent. The last captured quota in the admin panel is session-local and reflects the provider's response, not the application's separate rolling budget.

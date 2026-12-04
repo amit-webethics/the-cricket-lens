@@ -1,5 +1,6 @@
 import {database} from '../cms/db';
 import {datasetInput, type DatasetInput, parseRecordsResponse, providerResponseSummary, recordsHost, recordsUrl} from './contract';
+import {requestRecordsProvider,recordsProviderProblem,type ProviderResponse} from './provider';
 
 export async function readRecordDataset(input:DatasetInput){
  const x=datasetInput.parse(input);
@@ -20,14 +21,14 @@ export function recordBudget(){
  const n=Number(process.env.RAPIDAPI_RECORDS_REQUEST_LIMIT??45);
  return Number.isInteger(n)&&n>=1&&n<=90?n:45;
 }
-export async function syncRecordDataset(input:DatasetInput){
- const x=datasetInput.parse(input);
- // Explicit opt-in after confirming provider storage and redistribution rights.
- if(process.env.CRICKET_RECORDS_ENABLED!=='true')throw new Error('Records import is disabled. Confirm data usage rights before enabling it.');
+function recordsCredentials(){
  const recordsKey=process.env.RAPIDAPI_RECORDS_KEY?.trim();
  const key=recordsKey||process.env.RAPIDAPI_KEY?.trim();
  const keySource=recordsKey?'RAPIDAPI_RECORDS_KEY':'RAPIDAPI_KEY';
  if(!key)throw new Error('Configure RAPIDAPI_RECORDS_KEY or RAPIDAPI_KEY on the server.');
+ return {key,keySource};
+}
+async function reserveRecordsRequest(x:{statsType:string;matchType:number;year:number;team:number;opponent:number}){
  const sql=database();
  const id=await sql.begin(async tx=>{
   await tx`SELECT id FROM cricket_record_sync_lock WHERE id=1 FOR UPDATE`;
@@ -41,20 +42,22 @@ export async function syncRecordDataset(input:DatasetInput){
    VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent}) RETURNING id::text`;
   return String(attempt.id);
  });
+ return id;
+}
+export async function syncRecordDataset(input:DatasetInput){
+ const x=datasetInput.parse(input);
+ // Explicit opt-in after confirming provider storage and redistribution rights.
+ if(process.env.CRICKET_RECORDS_ENABLED!=='true')throw new Error('Records import is disabled. Confirm data usage rights before enabling it.');
+ const {key,keySource}=recordsCredentials();
+ const sql=database();
+ const id=await reserveRecordsRequest(x);
  const url=recordsUrl(x);
- let httpStatus:number|undefined;
- let responseSummary='';
+ let upstream:ProviderResponse|undefined;
  try{
-  const response=await fetch(url,{headers:{'x-rapidapi-host':recordsHost,'x-rapidapi-key':key},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
-  httpStatus=response.status;
-  if(!response.ok)throw new Error('Records API returned HTTP '+response.status);
-  let payload:unknown;
-  try{payload=await response.json();}catch{throw new Error('Provider returned no supported player rows; existing dataset preserved. Response was not valid JSON.');}
-  let snapshot:ReturnType<typeof parseRecordsResponse>;
-  try{snapshot=parseRecordsResponse(payload);}catch(error){
-   responseSummary=providerResponseSummary(payload,key);
-   throw error;
-  }
+  upstream=await requestRecordsProvider(url,key);
+  const problem=recordsProviderProblem(upstream,key,'records');
+  if(problem)throw new Error(problem);
+  const snapshot=parseRecordsResponse(upstream.payload);
   await sql.begin(async tx=>{
    await tx`INSERT INTO cricket_record_datasets(stats_type,match_type,record_year,team_id,opponent_id,headers,rows,filters,player_ids)
     VALUES(${x.statsType},${x.matchType},${x.year},${x.team},${x.opponent},${tx.json(snapshot.headers)},${tx.json(snapshot.rows)},${tx.json(JSON.parse(JSON.stringify(snapshot.filters)))},${tx.json(snapshot.playerIds)})
@@ -62,11 +65,34 @@ export async function syncRecordDataset(input:DatasetInput){
     SET headers=EXCLUDED.headers,rows=EXCLUDED.rows,filters=EXCLUDED.filters,player_ids=EXCLUDED.player_ids,updated_at=now()`;
    await tx`UPDATE cricket_record_sync_attempts SET status='success',finished_at=now(),row_count=${snapshot.rows.length} WHERE id=${id}::bigint`;
   });
-  return {rowCount:snapshot.rows.length};
+  return {rowCount:snapshot.rows.length,providerHeaders:upstream.headers};
  }catch(error){
   const safeMessage=error instanceof Error&&/^(Records API returned HTTP|Provider returned|Provider row)/.test(error.message)?error.message:'Records synchronization failed.';
-  const message=safeMessage+' [HTTP '+(httpStatus??'unavailable')+'; '+url.host+url.pathname+url.search+'; credential source: '+keySource+']'+(responseSummary?' Provider response: '+responseSummary:'');
+  const message=safeMessage+' [HTTP '+(upstream?.httpStatus??'unavailable')+'; '+url.host+url.pathname+url.search+'; credential source: '+keySource+']'+(upstream?' Provider response: '+providerResponseSummary(upstream.payload,key)+'; headers: '+JSON.stringify(upstream.headers):'');
   await sql`UPDATE cricket_record_sync_attempts SET status='failed',finished_at=now(),error_message=${message} WHERE id=${id}::bigint`;
   throw new Error(message);
  }
+}
+
+export async function diagnoseRecordsProvider(kind:'categories'|'records',input:DatasetInput){
+ const x=datasetInput.parse(input);
+ const {key,keySource}=recordsCredentials();
+ // Diagnostics use the same quota lock and attempt ledger but a distinct label.
+ // No player dataset is written, and no additional migration is required.
+ const sql=database();
+ const id=await reserveRecordsRequest({...x,statsType:kind==='categories'?'diagnostic:categories':'diagnostic:'+x.statsType});
+ const url=kind==='categories'?new URL('https://'+recordsHost+'/stats/v1/topstats'):recordsUrl(x);
+ let result:ProviderResponse;
+ try{result=await requestRecordsProvider(url,key);}
+ catch{
+  const error='Records API request failed before a readable HTTP response.';
+  await sql`UPDATE cricket_record_sync_attempts SET status='failed',finished_at=now(),error_message=${error} WHERE id=${id}::bigint`;
+  return {ok:false,kind,url:url.href,keySource,requestHeaders:{accept:'application/json','x-rapidapi-host':recordsHost},httpStatus:null,providerCode:null,headers:{},elapsedMs:null,rowCount:null,summary:'No readable upstream response',error};
+ }
+ const problem=recordsProviderProblem(result,key,kind);
+ const rowCount=!problem&&kind==='records'?parseRecordsResponse(result.payload).rows.length:null;
+ const summary=providerResponseSummary(result.payload,key);
+ const history=problem?problem+'; '+summary+'; headers: '+JSON.stringify(result.headers):null;
+ await sql`UPDATE cricket_record_sync_attempts SET status=${problem?'failed':'success'},finished_at=now(),row_count=${rowCount},error_message=${history} WHERE id=${id}::bigint`;
+ return {ok:!problem,kind,url:url.href,keySource,requestHeaders:{accept:'application/json','x-rapidapi-host':recordsHost},httpStatus:result.httpStatus,providerCode:result.providerCode,headers:result.headers,elapsedMs:result.elapsedMs,rowCount,summary,error:problem};
 }
