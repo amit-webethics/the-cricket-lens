@@ -1,6 +1,32 @@
 import Link from 'next/link';
 import type {Metadata} from 'next';
 import {absoluteUrl} from '../../lib/seo';
-export const metadata:Metadata={title:'International Cricket Records | The Cricket Lens',description:'Explore men’s ODI, T20I and Test cricket statistics derived from available Cricsheet match records.',alternates:{canonical:absoluteUrl('/records/')}};
-const formats=[{slug:'odi',name:'ODI',desc:'One Day International batting, bowling and historical match records.'},{slug:'t20i',name:'T20I',desc:'Twenty20 International player statistics and historical matches.'},{slug:'test',name:'Test',desc:'Test cricket records and season-by-season statistics.'}];
-export default function RecordsIndex(){return <main id="main" className="ipl-page"><div className="ipl-intro"><span className="ipl-kicker">THE CRICKET LENS / INTERNATIONAL CRICKET</span><h1>International Records</h1><p>Men’s ODI, T20I and Test statistics, derived from available Cricsheet score-by-score data.</p></div><section className="ipl-section" style={{marginTop:24}}><div className="ipl-section-heading"><h2>Choose a format</h2></div><div className="ipl-stats-grid">{formats.map(f=><Link href={`/records/${f.slug}/`} key={f.slug} className="intl-format-card"><h3>{f.name}</h3><p>{f.desc}</p><span>Explore records →</span></Link>)}</div><p className="ipl-stats-intro">Coverage is limited to matches available from Cricsheet. Statistics are not presented as official all-time international records. <a href="https://cricsheet.org/">Source: Cricsheet (ODC-BY 1.0)</a>.</p></section></main>}
+import {datasetInput,recordGroups,recordCategories,recordFormats,recordTeams,type DatasetInput} from '../../lib/cricket-records/contract';
+import {readRecordDataset} from '../../lib/cricket-records/store';
+import styles from './records.module.css';
+export const dynamic='force-dynamic';
+export const metadata:Metadata={title:'International Cricket Records | The Cricket Lens',description:'Explore Test, ODI and T20I batting and bowling cricket records by year, team and opposition.',alternates:{canonical:absoluteUrl('/records/')}};
+function paramsFor(x:DatasetInput){return new URLSearchParams({statsType:x.statsType,matchType:String(x.matchType),year:String(x.year),team:String(x.team),opponent:String(x.opponent)}).toString();}
+export default async function RecordsIndex({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const p=await searchParams;
+ const parsed=datasetInput.safeParse({statsType:p.statsType??'mostRuns',matchType:Number(p.matchType??1),year:Number(p.year??0),team:Number(p.team??0),opponent:Number(p.opponent??0)});
+ const filters:DatasetInput=parsed.success?parsed.data:{statsType:'mostRuns',matchType:1,year:0,team:0,opponent:0};
+ const selected=recordCategories.find(c=>c.id===filters.statsType);
+ let data:Awaited<ReturnType<typeof readRecordDataset>>=null;
+ let failed=false;
+ if(process.env.CRICKET_RECORDS_ENABLED==='true'){try{data=await readRecordDataset(filters);}catch{failed=true;}}
+ const headers:string[]=Array.isArray(data?.headers)?data.headers:[];
+ const rows:(string|number|null)[][]=Array.isArray(data?.rows)?data.rows:[];
+ const currentYear=new Date().getUTCFullYear();
+ return <main id="main" className={'ipl-page '+styles.page}><h1>Cricket Records</h1><div className={styles.layout}>
+ <aside className={styles.menu} aria-label="Record categories">{recordGroups.map(g=><section key={g.label}><h2>{g.label}</h2>{g.items.map(item=><Link key={item.id} href={'/records/?'+paramsFor({...filters,statsType:item.id})} aria-current={filters.statsType===item.id?'page':undefined}>{item.label}</Link>)}</section>)}</aside>
+ <section className={styles.content}><h2>{selected?.label}</h2>
+ <form action="/records/" method="get" className={styles.filters}><input type="hidden" name="statsType" value={filters.statsType}/>
+ <label>Format<select name="matchType" defaultValue={filters.matchType}>{recordFormats.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+ <label>Year<select name="year" defaultValue={filters.year}><option value={0}>All time</option>{Array.from({length:currentYear-1876},(_,i)=>currentYear-i).map(y=><option key={y}>{y}</option>)}</select></label>
+ {(['team','opponent'] as const).map(field=><label key={field}>{field==='team'?'Team':'Opposition'}<select name={field} defaultValue={filters[field]}><option value={0}>All</option>{recordTeams.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>)}
+ <button type="submit">Apply filters</button></form>
+ {!parsed.success&&<p role="alert">Invalid filters. Team and opposition must differ. Showing the default selection.</p>}
+ {rows.length?<><div className={styles.tableWrap}><table><thead><tr>{headers.map((h,i)=><th key={i} scope="col">{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{v??'—'}</td>)}</tr>)}</tbody></table></div><p className={styles.note}>Last synchronized: {new Date(data!.updated_at).toISOString().replace('T',' ').slice(0,16)} UTC</p></>:<p className={styles.note}>{failed?'Records are temporarily unavailable.':'Records for this selection have not yet been imported.'}</p>}
+ </section></div></main>;
+}
