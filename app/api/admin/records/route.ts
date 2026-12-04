@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {isAdmin} from '../../../../lib/neon/server';
 import {sameOrigin} from '../../../../lib/cms/auth';
 import {datasetInput} from '../../../../lib/cricket-records/contract';
-import {recordSyncStatus,syncRecordDataset,readRecordDataset,diagnoseRecordsProvider} from '../../../../lib/cricket-records/store';
+import {recordSyncStatus,syncRecordDataset,readRecordDataset,diagnoseRecordsProvider,listStoredRecordDatasets} from '../../../../lib/cricket-records/store';
 import {queueStatus,seedRecordsQueue,setQueuePaused,runRecordsQueue,enqueueRecords} from '../../../../lib/cricket-records/queue';
 import {recordsEnvironmentDiagnostics} from '../../../../lib/cricket-records/environment';
 export const runtime='nodejs';
@@ -27,6 +27,15 @@ export async function POST(request:NextRequest){
     try{return json(await diagnoseRecordsProvider(raw.action==='testCategories'?'categories':'records',input.data));}
     catch(e){const message=e instanceof Error?e.message:'Diagnostic failed';return json({error:/^(Configure RAPIDAPI|Records API request budget reached|This dataset is already synchronizing)/.test(message)?message:'Diagnostic failed. Check database and server logs.'},502);}
    }
+   if(raw.action==='listStored'){
+    const offset='offset' in raw&&typeof raw.offset==='number'&&Number.isSafeInteger(raw.offset)&&raw.offset>=0?raw.offset:0;
+    return json({datasets:await listStoredRecordDatasets(offset)});
+   }
+   if(raw.action==='readStored'&&'input' in raw){
+    const input=datasetInput.safeParse(raw.input);
+    if(!input.success)return json({error:'Invalid record filters'},400);
+    return json({dataset:await readRecordDataset(input.data)});
+   }
    if(raw.action==='seed')return json(await seedRecordsQueue());
    if(raw.action==='pause')return json(await setQueuePaused(true));
    if(raw.action==='resume')return json(await setQueuePaused(false));
@@ -42,7 +51,7 @@ export async function POST(request:NextRequest){
  const parsed=datasetInput.safeParse(raw);
  if(!parsed.success)return json({error:'Invalid record filters'},400);
  try{
-  const result=await syncRecordDataset(parsed.data);
+  const result=await syncRecordDataset(parsed.data,{missingOnly:!!raw&&typeof raw==='object'&&'missingOnly' in raw&&raw.missingOnly===true});
   return json({...result,dataset:await readRecordDataset(parsed.data)});
  }catch(e){
   const message=e instanceof Error?e.message:'Synchronization failed';

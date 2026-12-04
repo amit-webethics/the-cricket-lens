@@ -18,6 +18,14 @@ export async function setQueuePaused(paused:boolean){
  await database()`UPDATE cricket_record_queue_settings SET paused=${paused} WHERE id=1`;
  return queueStatus();
 }
+export async function reconcileStoredRecordsQueue(){
+ const sql=database();
+ await sql`UPDATE cricket_record_queue q SET last_success=d.updated_at,due_at=d.updated_at+make_interval(days=>q.refresh_days),failures=0,last_error=NULL
+ FROM cricket_record_datasets d
+ WHERE (q.stats_type,q.match_type,q.record_year,q.team_id,q.opponent_id)=(d.stats_type,d.match_type,d.record_year,d.team_id,d.opponent_id)
+ AND (q.last_success IS NULL OR q.last_success<d.updated_at) AND (q.lease_until IS NULL OR q.lease_until<now())
+ AND jsonb_array_length(d.rows)>0`;
+}
 export async function seedRecordsQueue(){
  const sql=database();
  const currentYear=new Date().getUTCFullYear();
@@ -31,6 +39,7 @@ export async function seedRecordsQueue(){
    LEFT JOIN cricket_record_datasets d ON (d.stats_type,d.match_type,d.record_year,d.team_id,d.opponent_id)=(j."statsType",j."matchType",j.year,j.team,j.opponent)
    ON CONFLICT DO NOTHING`;
  }
+ await reconcileStoredRecordsQueue();
  return queueStatus();
 }
 export async function enqueueRecords(input:DatasetInput){
@@ -62,6 +71,7 @@ export async function runRecordsQueue(maxJobs=45,timeBudgetMs=230000){
  const start=Date.now();
  let processed=0,saved=0,failed=0,reason='Batch complete';
  if((await queueStatus()).paused)return {processed,saved,failed,reason:'Queue paused'};
+ await reconcileStoredRecordsQueue();
  const [usage]=await sql`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
  const limit=Math.min(Math.max(0,recordBudget()-usage.used),Math.max(0,maxJobs));
  if(!limit)return {processed,saved,failed,reason:'Daily request budget reached'};
@@ -74,10 +84,12 @@ export async function runRecordsQueue(maxJobs=45,timeBudgetMs=230000){
   const {job,token}=claimed;
   try{
    const input=datasetInput.parse({statsType:job.stats_type,matchType:job.match_type,year:job.record_year,team:job.team_id,opponent:job.opponent_id});
-   await syncRecordDataset(input);
-   await sql`UPDATE cricket_record_queue SET last_success=now(),due_at=now()+make_interval(days=>refresh_days),
-    lease_token=NULL,lease_until=NULL,failures=0,last_error=NULL WHERE lease_token=${token}`;
-   saved++;processed++;
+   const result=await syncRecordDataset(input,{missingOnly:job.last_success===null});
+   await sql`UPDATE cricket_record_queue q SET last_success=d.updated_at,due_at=d.updated_at+make_interval(days=>q.refresh_days),
+    lease_token=NULL,lease_until=NULL,failures=0,last_error=NULL FROM cricket_record_datasets d
+    WHERE q.lease_token=${token} AND (q.stats_type,q.match_type,q.record_year,q.team_id,q.opponent_id)=(d.stats_type,d.match_type,d.record_year,d.team_id,d.opponent_id)`;
+   if(!result.skipped)saved++;
+   processed++;
   }catch(error){
    const message=error instanceof Error?error.message:'Synchronization failed';
    const blocked=/^(Records API request budget reached|This dataset is already synchronizing|Configure RAPIDAPI|Records import is disabled)/.test(message);
