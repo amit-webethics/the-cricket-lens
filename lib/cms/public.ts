@@ -11,3 +11,6 @@ export const publicContent=cache(async()=>{if(process.env.NEXT_STATIC_REVIEW!=='
  articles.sort((a,b)=>Number(b.featured)-Number(a.featured)||new Date(b.createdAt||0).getTime()-new Date(a.createdAt||0).getTime());
  return {articles,news:news.map(n=>({...n.data,slug:n.slug,title:n.title,publishedAt:n.publishedAt,updatedAt:n.updatedAt,author:authors.find(a=>a.id===n.data.authorId)?.title||'The Cricket Lens',authorBio:authors.find(a=>a.id===n.data.authorId)?.data.bio||'',category:categories.find(c=>c.id===n.data.categoryId)?.title||'Cricket news'})),categories:categories.map(c=>c.title),pages:pages.map(p=>({...p.data,updatedAt:p.updatedAt})),settings:settings[0]?.data||null,sample:false};
 });
+
+// Shared layout needs only settings; do not load every article/news item on Records navigation.
+export const publicSettings=cache(async()=>{if(process.env.NEXT_STATIC_REVIEW!=='1')await connection();if(!process.env.DATABASE_URL)return null;return (await listEntries('settings',true))[0]?.data??null;});
