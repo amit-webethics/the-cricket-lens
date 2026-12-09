@@ -1,0 +1,9 @@
+import type {Metadata} from 'next';
+import Link from 'next/link';
+import {notFound} from 'next/navigation';
+import QuizPlayer from '../../../components/QuizPlayer';
+import {quizzes,dailyQuiz,challengeDate,quizPath,QUIZ_REVIEW_DATE} from '../../../lib/quizzes';
+import {absoluteUrl} from '../../../lib/seo';
+export const dynamic='force-dynamic';
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const quiz=slug==='daily'?dailyQuiz():quizzes.find(q=>q.slug===slug);if(!quiz)return {title:'Quiz not found',robots:{index:false}};return {title:quiz.title,description:quiz.description,alternates:{canonical:absoluteUrl(quizPath(slug))}}}
+export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const date=slug==='daily'?challengeDate():undefined;const quiz=date?dailyQuiz(date):quizzes.find(q=>q.slug===slug);if(!quiz)notFound();return <main id="main" className="lens-page lens-quiz-page"><Link className="lens-link" href="/quizzes/">← All cricket quizzes</Link><h1>{quiz.title}</h1><p className="lens-intro">{quiz.description}</p><p className="lens-kicker">{quiz.topic} · {quiz.difficulty} · {quiz.questions.length} questions · 3–5 min</p>{date&&<p><strong>{date}</strong> · India Standard Time (Asia/Kolkata, UTC+05:30). The selection changes at midnight IST.</p>}<p>Choose an answer and confirm it before moving on. Confirmed answers cannot be changed during a run; replay is free. {date&&'Completed scores are stored only in this browser, not ranked globally.'}</p><QuizPlayer key={date||slug} quiz={quiz} date={date}/><p className="lens-kicker">Prepared by The Cricket Lens · Source check: {QUIZ_REVIEW_DATE}</p><Link className="lens-link" href="/corrections/">Report a factual error</Link></main>}

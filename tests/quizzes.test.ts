@@ -1,0 +1,6 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {quizzes,challengeDate,dailyQuiz,scoreQuiz} from '../lib/quizzes';
+test('all published quizzes have ten distinct sourced questions with valid answers',()=>{const ids=new Set<string>();for(const quiz of quizzes){assert.equal(quiz.questions.length,10);for(const q of quiz.questions){assert.ok(!ids.has(q.id));ids.add(q.id);assert.equal(new Set(q.options).size,4);assert.ok(Number.isInteger(q.correct)&&q.correct>=0&&q.correct<q.options.length);assert.ok(q.explanation.trim());assert.ok(q.source.startsWith('https://www.icc-cricket.com/'));}}});
+test('daily challenge changes at midnight IST and has deterministic distinct questions',()=>{const before=challengeDate(new Date('2026-12-09T18:29:59Z'));const after=challengeDate(new Date('2026-12-09T18:30:00Z'));assert.equal(before,'2026-12-09');assert.equal(after,'2026-12-10');const first=dailyQuiz(before);assert.deepEqual(first,dailyQuiz(before));assert.notDeepEqual(first.questions,dailyQuiz(after).questions);assert.equal(new Set(first.questions.map(q=>q.id)).size,10);});
+test('scoring counts only correct answers',()=>{const q=quizzes[0].questions;assert.equal(scoreQuiz(q,q.map(x=>x.correct)),10);assert.equal(scoreQuiz(q,q.map(x=>(x.correct+1)%4)),0);assert.equal(scoreQuiz(q,[q[0].correct]),1);});
