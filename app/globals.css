@@ -411,3 +411,18 @@ body[data-theme="dark"] .story-search-form:focus-within{outline-color:var(--bran
 .article-page .article-data-table tr>*:last-child{border-right:0}
 .article-page .article-data-table th:last-child,.article-page .article-data-table td:last-child{min-width:110px}
 @media(max-width:540px){.article-page .article-data-table{font-size:13px}.article-page .article-data-table th,.article-page .article-data-table td{padding:9px 10px}}
+
+/* Public typography refinement: compact primary and secondary heading hierarchy. */
+.article-page .article-heading h1,.info-page h1{font-size:24px}
+.article-page .article-body h2,.news-formatted-content h2{font-size:15px}
+.news-formatted-content h3{font-size:16px}
+.article-page .detail-right-sidebar h2{font-size:14px}
+.article-page .detail-story-title{font-size:12px}
+.info-page section h2{font-size:19px}
+.ipl-intro h1{font-size:34px}
+.ipl-section-heading h2,.intl-format-card h3{font-size:20px}
+.ipl-story-list h3{font-size:15px}.ipl-stats-grid h3{font-size:14px}.ipl-record-menu h3{font-size:13px}
+.story-search-page h1{font-size:clamp(23px,calc(4vw - 2px),34px)}.story-search-results h2{font-size:17px}
+.feed-heading h1{font-size:18px}.feed-copy h2,.lead-card h2{font-size:19px}
+.score-header h1{font-size:34px}.innings-head h2{font-size:17px}
+@media(max-width:540px){.score-header h1{font-size:26px}}

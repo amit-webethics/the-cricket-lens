@@ -24,7 +24,9 @@ export default function SiteFrame({children,settings,enableTagManager=false}:{
 }){
   const path=usePathname();
   if(path.startsWith('/admin'))return <>{children}</>;
-  const layout=path==='/'?'shell-home':path.startsWith('/articles/')||path.startsWith('/news/')?'shell-detail':'';
+  const normalized=path.replace(/\/$/,'')||'/';
+  const archive=normalized==='/articles'||normalized==='/news';
+  const layout=path==='/'?'shell-home':archive?'shell-archive':/^\/(articles|news)\/.+/.test(normalized)?'shell-detail':'';
 
   return <>
     {enableTagManager&&!path.startsWith('/quizzes')&&<Script id="cricket-lens-adsense" strategy="afterInteractive" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3383765412829597" crossOrigin="anonymous"/>}
