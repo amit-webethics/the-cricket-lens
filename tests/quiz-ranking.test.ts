@@ -1,0 +1,6 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {rankedQuiz,attemptView,applyAnswer} from '../lib/quiz-ranking';
+test('ranked questions do not expose answers before confirmation',()=>{const quiz=rankedQuiz('player-careers')!.quiz;const view=attemptView(quiz.questions,[]);assert.equal(view.review.length,0);assert.ok(!('correct' in view.question!));assert.ok(!('explanation' in view.question!));assert.equal(view.score,0)});
+test('answers are sequential, locked, and retry-safe',()=>{const q=rankedQuiz('player-careers')!.quiz.questions;const answer=q[0].correct;const a=applyAnswer(q,[],0,answer);assert.deepEqual(applyAnswer(q,a,0,answer),a);assert.throws(()=>applyAnswer(q,a,0,(answer+1)%4),/locked/);assert.throws(()=>applyAnswer(q,a,2,0),/current/);assert.equal(attemptView(q,a).score,1);assert.equal(attemptView(q,a).review[0].correct,answer);const all=q.map(x=>x.correct);assert.equal(attemptView(q,all).score,10);assert.equal(attemptView(q,all).finished,true)});
+test('daily and all-time ranking periods are distinct',()=>{assert.equal(rankedQuiz('daily',new Date('2026-12-09T18:30:00Z'))!.period,'2026-12-10');assert.equal(rankedQuiz('player-careers')!.period,'all-time');assert.equal(rankedQuiz('missing'),null)});

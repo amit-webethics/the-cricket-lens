@@ -19,6 +19,12 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
  if(req.method!=='GET'&&!sameOrigin(req))return json({error:'Request origin is not allowed'},403);
  if(path[0]==='session'&&req.method==='GET')return json({configured:!!process.env.NEON_AUTH_BASE_URL,authenticated:await isAdmin()});
  if(!await isAdmin())return json({error:'Sign in with the authorised admin account'},401);
+ if(path[0]==='quiz-results'&&path.length===1){
+  const {adminQuizResults,moderateQuizResult}=await import('../../../../lib/quiz-attempts');
+  if(req.method==='GET')return json({items:await adminQuizResults()});
+  if(req.method==='POST'){const body=z.object({id:z.uuid(),hidden:z.boolean()}).parse(await req.json());return json(await moderateQuizResult(body.id,body.hidden));}
+  return json({error:'Method not allowed'},405);
+ }
  if(path[0]==='homepage-news'&&path.length===1){
   const {homepageNewsAdmin,saveHomepageNews}=await import('../../../../lib/cms/homepage-news');
   if(req.method==='GET')return json(await homepageNewsAdmin());
