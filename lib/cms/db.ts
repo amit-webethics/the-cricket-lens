@@ -124,10 +124,12 @@ async function importNewsDrafts(news:Record<string,unknown>[],categoryId:string,
 
 async function updateImportedNews(updates:{slug:string;revision:number;content:ReturnType<typeof import('./news-draft-markdown').importedNewsContent>}[]){
  return transact(async tx=>{
-  const rows=await tx`SELECT * FROM cms_records WHERE kind='news'
+  type NewsImportRow = Pick<Entry,'id'|'slug'|'revision'|'data'|'status'>;
+  const rows=await tx<NewsImportRow[]>`SELECT id,slug,revision,data,status FROM cms_records WHERE kind='news'
    AND slug IN (SELECT jsonb_array_elements_text(${tx.json(updates.map(item=>item.slug))}::jsonb))
    ORDER BY id FOR UPDATE`;
-  const matches=new Map(rows.map(row=>[String(row.slug),row]));
+  const matches=new Map<string,NewsImportRow>();
+  for(const row of rows)matches.set(row.slug,row);
   const validated=updates.map(update=>{
    const row=matches.get(update.slug);
    if(!row||row.revision!==update.revision)throw new Error('EDIT_CONFLICT');
