@@ -1,34 +1,23 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {dailyStorageKey,validSavedAnswers} from '../lib/quiz-session';
-import {scoreQuiz} from '../lib/quizzes';
-import type {Quiz} from '../lib/quizzes';
-export default function QuizPlayer({quiz,date}:{quiz:Quiz;date?:string}){
- const [answers,setAnswers]=useState<number[]>([]);
- const [index,setIndex]=useState(0);
- const [selected,setSelected]=useState<number|null>(null);
- const [finished,setFinished]=useState(false);
- const [ready,setReady]=useState(!date);
- const key=date?dailyStorageKey(date,quiz.questions.map(q=>q.id)):'';
- const total=quiz.questions.length;
- useEffect(()=>{if(!key)return;try{const saved:unknown=JSON.parse(localStorage.getItem(key)||'null');if(validSavedAnswers(saved,quiz.questions.map(q=>q.options.length))){setAnswers(saved);setFinished(true)}}catch{}finally{setReady(true)}},[key,total,quiz.questions]);
+import Leaderboard from './Leaderboard';
+
+type PublicQuestion={id:string;prompt:string;options:string[]};
+type Review=PublicQuestion&{selected:number;correct:number;explanation:string;source:string};
+type View={token?:string;slug:string;period:string;total:number;answered:number;score:number;question:PublicQuestion|null;review:Review[];finished:boolean};
+async function request(input:unknown):Promise<View>{const response=await fetch('/api/quizzes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Quiz request failed');return data}
+export default function QuizPlayer({slug,date}:{slug:string;date?:string}){
+ const key='criclens-ranked-v1:'+slug+':'+(date||'all-time');
+ const [token,setToken]=useState('');const [view,setView]=useState<View|null>(null);const [name,setName]=useState('');const [email,setEmail]=useState('');const [consent,setConsent]=useState(false);const [selected,setSelected]=useState<number|null>(null);const [feedback,setFeedback]=useState<Review|null>(null);const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
  const heading=useRef<HTMLHeadingElement>(null);
- const moved=useRef(false);
- useEffect(()=>{if(moved.current){heading.current?.focus();moved.current=false}},[index,finished]);
- const question=quiz.questions[index];
- const answered=answers.length>index;
- function confirm(){if(selected===null||answered||finished)return;setAnswers(current=>current.length===index?[...current,selected]:current)}
- function next(){if(!answered)return;moved.current=true;if(index+1===total){if(key)try{localStorage.setItem(key,JSON.stringify(answers))}catch{}setFinished(true)}else{setIndex(index+1);setSelected(null)}}
- function replay(){moved.current=true;setAnswers([]);setIndex(0);setSelected(null);setFinished(false)}
- if(!ready)return <p role="status">Loading your challenge…</p>;
- if(finished)return <section className="lens-quiz-play"><h2 ref={heading} tabIndex={-1}>Your result: {scoreQuiz(quiz.questions,answers)} / {total}</h2><p>{date?'Daily challenge completed. Your latest completed result is saved on this browser when local storage is available.':'Quiz complete. Review your answers below.'}</p><div className="lens-actions"><button className="lens-primary" onClick={replay}>Play again</button><Link className="lens-secondary" href="/quizzes/">Try another quiz</Link></div><h3>Answer review</h3><ol className="lens-review">{quiz.questions.map((q,i)=><li key={q.id}><strong>{q.prompt}</strong><p>Your answer: {q.options[answers[i]]} — {answers[i]===q.correct?'Correct':'Incorrect'}</p><p>Correct answer: {q.options[q.correct]}. {q.explanation}</p><a className="lens-link" href={q.source} target="_blank" rel="noreferrer">ICC reference</a></li>)}</ol></section>;
- return <section className="lens-quiz-play" aria-labelledby="question-heading">
- <p role="status">Question {index+1} of {total} · Score {scoreQuiz(quiz.questions,answers)}</p>
- <progress value={answers.length} max={total} aria-label="Quiz progress"/>
- <h2 ref={heading} tabIndex={-1} id="question-heading">{question.prompt}</h2>
- <fieldset className="lens-answers" disabled={answered}><legend className="visually-hidden">Choose one answer</legend>{question.options.map((option,i)=><label key={i} className={answered&&i===question.correct?'correct':answered&&i===answers[index]?'incorrect':selected===i?'chosen':''}><input type="radio" name="quiz-answer" checked={selected===i} onChange={()=>setSelected(i)}/><span>{option}</span></label>)}</fieldset>
- {answered?<div className="lens-feedback" role="status"><strong>{answers[index]===question.correct?'Correct!':'Not quite.'} {question.options[question.correct]}</strong><p>{question.explanation}</p><a className="lens-link" href={question.source} target="_blank" rel="noreferrer">Read ICC reference</a></div>:null}
- <button className="lens-primary" onClick={answered?next:confirm} disabled={!answered&&selected===null}>{answered?(index+1===total?'See results':'Next question'):'Check answer'}</button>
- </section>
+ useEffect(()=>{let active=true;async function restore(){try{const saved=localStorage.getItem(key);if(saved){const result=await request({action:'resume',token:saved});if(active&&result.slug===slug&&result.period===(date||'all-time')){setToken(saved);setView(result)}}}catch(e){if(active)setError(e instanceof Error?e.message:'Unable to resume')}finally{if(active)setLoading(false)}}void restore();return()=>{active=false}},[key,slug,date]);
+ async function start(e:React.FormEvent){e.preventDefault();if(busy||!consent)return;setBusy(true);setError('');try{const result=await request({action:'start',slug,name,email,consent});if(!result.token)throw new Error('Missing quiz session');try{localStorage.setItem(key,result.token)}catch{}setToken(result.token);setView(result);setName('');setEmail('')}catch(e){setError(e instanceof Error?e.message:'Unable to start')}finally{setBusy(false)}}
+ async function confirm(){if(busy||selected===null||!view||!view.question)return;setBusy(true);setError('');try{const result=await request({action:'answer',token,index:view.answered,choice:selected});setFeedback(result.review[result.review.length-1]);setView(result)}catch(e){setError(e instanceof Error?e.message:'Unable to save answer')}finally{setBusy(false)}}
+ function next(){setFeedback(null);setSelected(null);requestAnimationFrame(()=>heading.current?.focus())}
+ if(loading)return <p role="status">Opening quiz…</p>;
+ if(!view)return <section className="lens-quiz-play"><h2>Enter your details to play</h2><p>Your display name and completed score will appear publicly. Your email remains private and is used to identify your ranked attempt. One ranked attempt per email for this quiz{date?' each day':''}.</p>{error&&<p role="alert">{error}</p>}<form className="lens-register" onSubmit={start}><label>Display name<input required autoComplete="nickname" minLength={2} maxLength={60} value={name} onChange={e=>setName(e.target.value)} disabled={busy}/></label><label>Email address<input required type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label><label className="lens-consent"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/><span>I agree to display my name and score on the public leaderboard and have read the <Link className="lens-link" href="/privacy/">privacy policy</Link>.</span></label><button className="lens-primary" disabled={busy||!consent}>{busy?'Starting…':'Start quiz'}</button></form></section>;
+ if(view.finished&&!feedback)return <section className="lens-quiz-play"><h2 ref={heading} tabIndex={-1}>Your result: {view.score} / {view.total}</h2><p>Your ranked result has been recorded. You can review your answers or try another quiz.</p><div className="lens-actions"><Link className="lens-primary" href="/quizzes/leaderboard/">View leaderboard</Link><Link className="lens-secondary" href="/quizzes/">Try another quiz</Link></div><Leaderboard slug={slug}/><h3>Answer review</h3><ol className="lens-review">{view.review.map(q=><li key={q.id}><strong>{q.prompt}</strong><p>Your answer: {q.options[q.selected]} — {q.selected===q.correct?'Correct':'Incorrect'}</p><p>Correct answer: {q.options[q.correct]}. {q.explanation}</p><a className="lens-link" href={q.source} target="_blank" rel="noreferrer">ICC reference</a></li>)}</ol></section>;
+ const question=feedback||view.question;if(!question)return null;
+ return <section className="lens-quiz-play" aria-labelledby="question-heading"><p role="status">Question {feedback?view.answered:view.answered+1} of {view.total} · Score {view.score}</p><progress value={view.answered} max={view.total} aria-label="Quiz progress"/><h2 ref={heading} tabIndex={-1} id="question-heading">{question.prompt}</h2><fieldset className="lens-answers" disabled={busy||!!feedback}><legend className="visually-hidden">Choose one answer</legend>{question.options.map((option,i)=><label key={i} className={feedback&&i===feedback.correct?'correct':feedback&&i===feedback.selected?'incorrect':selected===i?'chosen':''}><input type="radio" name="quiz-answer" checked={(feedback?feedback.selected:selected)===i} onChange={()=>setSelected(i)}/><span>{option}</span></label>)}</fieldset>{feedback&&<div className="lens-feedback" role="status"><strong>{feedback.selected===feedback.correct?'Correct!':'Not quite.'} {feedback.options[feedback.correct]}</strong><p>{feedback.explanation}</p><a className="lens-link" href={feedback.source} target="_blank" rel="noreferrer">Read ICC reference</a></div>}{error&&<p role="alert">{error}</p>}<button className="lens-primary" onClick={feedback?next:confirm} disabled={busy||(!feedback&&selected===null)}>{busy?'Saving…':feedback?(view.finished?'See results':'Next question'):'Check answer'}</button></section>
 }

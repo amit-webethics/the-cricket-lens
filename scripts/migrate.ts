@@ -9,6 +9,8 @@ await database().unsafe(await readFile(new URL('../db/006_featured_score.sql',im
 await database().unsafe(await readFile(new URL('../db/007_media_upload_limit.sql',import.meta.url),'utf8'));
 await database().unsafe(await readFile(new URL('../db/008_cricket_records.sql',import.meta.url),'utf8'));
 await database().unsafe(await readFile(new URL('../db/009_cricket_record_queue.sql',import.meta.url),'utf8'));
+await database().unsafe(await readFile(new URL('../db/010_homepage_news.sql',import.meta.url),'utf8'));
+await database().unsafe(await readFile(new URL('../db/011_quiz_leaderboard.sql',import.meta.url),'utf8'));
 const cats=await listEntries('categories');for(const title of ['Match Reports','Match Previews','Player Analysis','Opinions & Explainers'])if(!cats.some(c=>c.title===title))await saveEntry('categories',{title,slug:title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),status:'published',description:''});
 if(!(await listEntries('authors')).length)await saveEntry('authors',{title:'The Cricket Lens',slug:'the-cricket-lens',status:'published',role:'Editorial desk',bio:'Independent cricket stories and perspectives.',imageUrl:''});
 if(!(await listEntries('settings')).length)await saveEntry('settings',{title:'Site settings',slug:'site',status:'published',siteName:'The Cricket Lens',tagline:'The game. The stories. Our perspective.',contactEmail:'',correctionsEmail:'',operatorName:'',socialUrl:'',seoTitle:'',seoDescription:''});
