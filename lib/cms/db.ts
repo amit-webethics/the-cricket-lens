@@ -60,9 +60,9 @@ async function existingArticleSlugs(slugs:string[]){
  return rows.map(row=>String(row.slug));
 }
 
-async function articleImportMatches(slugs:string[]){
+async function articleImportMatches(slugs:string[],kind:'articles'|'news'='articles'){
  return sql<Pick<Entry,'id'|'slug'|'title'|'status'|'revision'>[]>`
-  SELECT id,slug,title,status,revision FROM cms_records WHERE kind='articles'
+  SELECT id,slug,title,status,revision FROM cms_records WHERE kind=${kind}
   AND slug IN (SELECT jsonb_array_elements_text(${sql.json(slugs)}::jsonb))`;
 }
 
@@ -105,7 +105,46 @@ async function importArticleDrafts(articles:Record<string,unknown>[],categoryId:
  });
 }
 
-return {listEntries,saveEntry,existingArticleSlugs,articleImportMatches,importArticleDrafts,updateImportedArticles};}
+async function importNewsDrafts(news:Record<string,unknown>[],categoryId:string,authorId:string){
+ const drafts=news.map(item=>schemas.news.parse({...item,categoryId,authorId,status:'draft',scheduledAt:'',verified:false}));
+ return transact(async tx=>{
+  await requireActiveEditorialReferences(tx,categoryId,authorId);
+  const rows=await tx<Pick<Entry,'id'|'slug'|'title'>[]>`
+   INSERT INTO cms_records(kind,title,slug,status,data)
+   SELECT 'news',draft->>'title',draft->>'slug','draft',draft
+   FROM jsonb_array_elements(${tx.json(drafts)}::jsonb) AS draft
+   ORDER BY draft->>'slug'
+   ON CONFLICT (kind,slug) DO NOTHING
+   RETURNING id,slug,title`;
+  const inserted=new Map(rows.map(row=>[row.slug,row]));
+  return {imported:drafts.flatMap(draft=>{const row=inserted.get(draft.slug);return row?[row]:[];}),
+   skipped:drafts.filter(draft=>!inserted.has(draft.slug)).map(({slug,title})=>({slug,title}))};
+ });
+}
+
+async function updateImportedNews(updates:{slug:string;revision:number;content:ReturnType<typeof import('./news-draft-markdown').importedNewsContent>}[]){
+ return transact(async tx=>{
+  const rows=await tx`SELECT * FROM cms_records WHERE kind='news'
+   AND slug IN (SELECT jsonb_array_elements_text(${tx.json(updates.map(item=>item.slug))}::jsonb))
+   ORDER BY id FOR UPDATE`;
+  const matches=new Map(rows.map(row=>[String(row.slug),row]));
+  const validated=updates.map(update=>{
+   const row=matches.get(update.slug);
+   if(!row||row.revision!==update.revision)throw new Error('EDIT_CONFLICT');
+   return {row,data:schemas.news.parse({...row.data,...update.content,slug:row.slug,status:row.status})};
+  });
+  const result:Pick<Entry,'id'|'slug'|'title'|'status'>[]=[];
+  for(const {row,data} of validated){
+   const saved=await tx<Pick<Entry,'id'|'slug'|'title'|'status'>[]>`UPDATE cms_records SET title=${data.title},data=${tx.json(data)},revision=revision+1,updated_at=now()
+    WHERE id=${row.id} AND kind='news' AND revision=${row.revision} RETURNING id,slug,title,status`;
+   if(!saved.length)throw new Error('EDIT_CONFLICT');
+   result.push(saved[0]);
+  }
+  return result;
+ });
+}
+
+return {listEntries,saveEntry,existingArticleSlugs,articleImportMatches,importArticleDrafts,updateImportedArticles,importNewsDrafts,updateImportedNews};}
 export async function publishDueEntries(){const sql=database();const rows=await sql`UPDATE cms_records SET status='published',data=jsonb_set(data,'{status}','\"published\"'::jsonb),revision=revision+1,updated_at=now(),published_at=now() WHERE kind IN ('articles','news') AND status='scheduled' AND (data->>'scheduledAt')::timestamptz <= now() RETURNING id,kind,slug,title`;return rows.map(r=>({id:r.id,kind:r.kind,slug:r.slug,title:r.title}));}
 export const listEntries=(kind:Kind,publicOnly=false)=>createContentStore(database()).listEntries(kind,publicOnly);
 export const saveEntry=(kind:Kind,input:unknown,id?:string,revision?:number)=>createContentStore(database()).saveEntry(kind,input,id,revision);
