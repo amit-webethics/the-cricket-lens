@@ -108,7 +108,7 @@ export default function RecordsAdmin(){
  {!Object.keys(diagnostic.headers).length&&<p>No allowlisted response headers received.</p>}
  <div><button className="admin-secondary" onClick={()=>void navigator.clipboard.writeText(JSON.stringify(diagnostic,null,2)).then(()=>setMessage('Diagnostics copied.')).catch(()=>setMessage('Unable to copy diagnostics. Select and copy the displayed details.'))}>Copy diagnostics</button></div></>}
  </div></section>
- <section className="admin-panel" style={{marginBottom:24}}><div className="admin-panel-heading"><h2>Automatic synchronization queue</h2><span>{status?.queue.paused?'Paused':'Scheduled daily'}</span></div>
+ <section className="admin-panel" style={{marginBottom:24}}><div className="admin-panel-heading"><h2>Automatic synchronization queue</h2><span>{!status?'Loading':!status.enabled?'Imports disabled':status.queue.paused?'Paused':'Automatic queue'}</span></div>
  <div style={{padding:24,display:'grid',gap:16}}>
  <p>{status?.queue.total??0} scheduled · {status?.queue.pending??0} not imported · {status?.queue.due??0} due · {status?.queue.running??0} running · {status?.queue.failed??0} retrying</p>
  <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
@@ -116,7 +116,7 @@ export default function RecordsAdmin(){
  <button className="admin-primary" disabled={!canRun||status?.queue.paused} onClick={()=>void queueAction('run')}>Process next batch</button>
  <button className="admin-secondary" disabled={busy||!status} onClick={()=>void queueAction(status?.queue.paused?'resume':'pause')}>{status?.queue.paused?'Resume':'Pause'} automatic sync</button>
  <button className="admin-secondary" disabled={busy} onClick={()=>void queueAction('enqueue',filters)}>Queue selected filters</button>
- </div><p>All-time and current-year data are prioritized. Historical and team records are imported gradually within the daily request budget.</p></div></section>
+ </div><p>All-time and current-year data are prioritized. Scheduled batches resume every 15 minutes when the GitHub Actions scheduler is configured, until the rolling 24-hour budget is reached. The daily Vercel job is a fallback. Manual requests and diagnostics count toward the same budget; saved datasets are not reimported until due for refresh.</p></div></section>
  <section className="admin-panel" style={{marginBottom:24}}><div className="admin-panel-heading"><h2>Saved datasets</h2><span>{status?.datasets??0} datasets · {status?.playerRows??0} player-stat rows</span></div>
  <div style={{padding:20,overflowX:'auto'}}><p>Persisted in PostgreSQL. View any saved dataset without using RapidAPI.</p>
  <table style={{width:'100%',textAlign:'left'}}><thead><tr>{['Record','Format','Year','Team / opposition','Rows','Last synchronized','Actions'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{inventory.map(d=>{const x=inputFor(d);return <tr key={keyOf(x)}><td>{recordCategories.find(c=>c.id===x.statsType)?.label??x.statsType}</td><td>{recordFormats.find(f=>f.id===x.matchType)?.label}</td><td>{x.year||'All time'}</td><td>{recordTeams.find(t=>t.id===x.team)?.label??'All'} / {recordTeams.find(t=>t.id===x.opponent)?.label??'All'}</td><td>{d.row_count}</td><td>{new Date(d.updated_at).toLocaleString()}</td><td><button className="admin-secondary" disabled={busy} onClick={()=>{setFilters(x);void viewStored(x)}}>View saved</button> <a href={publicUrl(x)} target="_blank" rel="noreferrer">Public page</a></td></tr>})}</tbody></table>

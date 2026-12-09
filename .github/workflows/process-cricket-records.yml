@@ -1,0 +1,29 @@
+name: Process Cricket Lens records queue
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: cricket-records-production
+  cancel-in-progress: false
+jobs:
+  process:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Process next automatic records batch
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CRON_SECRET" ]]; then
+            echo "::error::Configure the repository Actions secret CRON_SECRET to match the production Vercel CRON_SECRET."
+            exit 1
+          fi
+          curl --silent --show-error --fail-with-body --connect-timeout 15 --max-time 115 \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            'https://thecriclens.com/api/cron/records/?batch=1'

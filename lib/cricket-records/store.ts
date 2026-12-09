@@ -1,4 +1,5 @@
 import {database} from '../cms/db';
+import {configuredRecordBudget} from './scheduler-policy';
 import {datasetInput, type DatasetInput, parseRecordsResponse, providerResponseSummary, recordsHost, recordsUrl} from './contract';
 import {requestRecordsProvider,recordsProviderProblem,type ProviderResponse} from './provider';
 
@@ -35,8 +36,7 @@ export async function recordSyncStatus(){
  return {used:usage.used,limit:recordBudget(),datasets:total.datasets,playerRows:total.player_rows,baseDatasets:await storedBaseDatasets(),attempts};
 }
 export function recordBudget(){
- const n=Number(process.env.RAPIDAPI_RECORDS_REQUEST_LIMIT??45);
- return Number.isInteger(n)&&n>=1&&n<=90?n:45;
+ return configuredRecordBudget(process.env.RAPIDAPI_RECORDS_REQUEST_LIMIT);
 }
 function recordsCredentials(){
  const recordsKey=process.env.RAPIDAPI_RECORDS_KEY?.trim();
