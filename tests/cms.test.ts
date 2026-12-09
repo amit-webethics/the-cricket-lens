@@ -308,3 +308,16 @@ test('uploaded covers produce a 1200 by 630 JPEG for social previews', async () 
  assert.deepEqual({format,width,height},{format:'jpeg',width:1200,height:630});
  assert.ok(image.length<500_000);
 });
+
+
+test('news Markdown maps summary, sections and required primary source', async () => {
+ const {newsDraftMarkdownTemplate, importedNewsContent}=await import('../lib/cms/news-draft-markdown');
+ const {articles}=parseDraftMarkdown(newsDraftMarkdownTemplate);
+ const item=articles[0];
+ const content=importedNewsContent({...item,minutes:3});
+ assert.equal(content.summary,item.description);
+ assert.equal(content.sourceUrl,item.sources[0].url);
+ assert.equal(content.newsSections[0].content,item.sections[0].body.join('\n\n'));
+ assert.throws(()=>importedNewsContent({...item,minutes:3,sources:[]}),/HTTPS source/);
+ assert.throws(()=>importedNewsContent({...item,minutes:3,description:'word '.repeat(251)}),/250 words/);
+});

@@ -24,10 +24,10 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
   const result=await handleInstagram(req,path.slice(1));
   return json(result.data,result.status);
  }
- if(path.length===2&&path[0]==='articles'&&path[1]==='import'){
+ if(path.length===2&&(path[0]==='articles'||path[0]==='news')&&path[1]==='import'){
   if(req.method!=='POST')return json({error:'Method not allowed'},405);
   const {handleDraftImport}=await import('../../../../lib/cms/draft-import');
-  const result=await handleDraftImport(req);
+  const result=await handleDraftImport(req,path[0]);
   return json(result.data,result.status);
  }
  if(path[0]==='source-content'&&req.method==='POST'){
