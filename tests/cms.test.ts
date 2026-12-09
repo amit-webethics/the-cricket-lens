@@ -321,3 +321,14 @@ test('news Markdown maps summary, sections and required primary source', async (
  assert.throws(()=>importedNewsContent({...item,minutes:3,sources:[]}),/HTTPS source/);
  assert.throws(()=>importedNewsContent({...item,minutes:3,description:'word '.repeat(251)}),/250 words/);
 });
+
+
+test('draft export suffixes are removed from series labels without losing the series name',async()=>{
+ const {cleanSeriesLabel}=await import('../lib/cms/series-label');
+ assert.equal(cleanSeriesLabel('The Cricket Lens – Article drafts'),'The Cricket Lens');
+ assert.equal(cleanSeriesLabel('IPL 2027 – News drafts'),'IPL 2027');
+ assert.equal(cleanSeriesLabel('IPL 2027'),'IPL 2027');
+ assert.equal(cleanSeriesLabel('News drafts'),'');
+ assert.equal(cleanSeriesLabel(undefined),'');
+ assert.equal(parseDraftMarkdown(draftMarkdownTemplate.replace('# Example Cricket Series','# IPL 2027 — News drafts')).series,'IPL 2027');
+});

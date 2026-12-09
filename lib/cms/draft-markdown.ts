@@ -1,3 +1,5 @@
+import {cleanSeriesLabel} from './series-label';
+
 export const MAX_DRAFT_MARKDOWN_BYTES = 500_000;
 export const MAX_DRAFT_IMPORT_ARTICLES = 30;
 
@@ -146,7 +148,7 @@ export function parseDraftMarkdown(markdown: string) {
   }
 
   const frontMatter = text.slice(0, headings[0].index);
-  const series = plainText(/^#[ \t]+(.+)$/m.exec(frontMatter)?.[1] ?? '');
+  const series = cleanSeriesLabel(plainText(/^#[ \t]+(.+)$/m.exec(frontMatter)?.[1] ?? ''));
   const slugs = new Map<string, string>();
   for (const [, number, slug] of frontMatter.matchAll(/^\|[ \t]*(\d+)[ \t]*\|[^|\n]*\|[ \t]*([a-z0-9-]+)[ \t]*\|[ \t]*$/gm)) {
     slugs.set(number, slug);
