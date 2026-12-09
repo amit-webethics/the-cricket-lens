@@ -11,7 +11,8 @@
     "admin:password": "node scripts/hash-password.mjs",
     "build:review": "node scripts/build-review.mjs",
     "test:cms": "node --import tsx --test tests/cms.test.ts",
-    "db:import": "node --import tsx scripts/import-content.ts"
+    "db:import": "node --import tsx scripts/import-content.ts",
+    "test:quizzes": "node --import tsx --test tests/quizzes.test.ts"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

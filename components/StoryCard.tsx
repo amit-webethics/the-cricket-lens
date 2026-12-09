@@ -1,0 +1,6 @@
+import Link from 'next/link';
+import Art from './Art';
+import ArticleGroupLinks from './ArticleGroupLinks';
+import type {PublicArticle} from '../lib/cms/public';
+export function StoryDate({value}:{value?:string|null}){if(!value||!Number.isFinite(Date.parse(value)))return null;return <time dateTime={value}>{new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(value))}</time>}
+export default function StoryCard({story,lead=false,childrenStories=[]}:{story:PublicArticle;lead?:boolean;childrenStories?:readonly PublicArticle[]}){return <article className={'lens-story-card'+(lead?' lens-lead':'')}><Link href={'/articles/'+story.slug+'/'} className="lens-story-art" aria-label={story.title}>{story.imageUrl?<img src={story.imageUrl} alt={story.imageAlt||''} loading={lead?'eager':'lazy'} decoding="async" width={640} height={360}/>:<Art kind={story.art}/>}</Link><div className="lens-story-copy"><span className="lens-kicker">{story.category}</span><h3><Link href={'/articles/'+story.slug+'/'}>{story.title}</Link></h3><p>{story.description}</p><div className="lens-meta"><StoryDate value={story.publishedAt}/>{story.minutes>0&&<span>{story.minutes} min read</span>}</div>{childrenStories.length>0&&<ArticleGroupLinks articles={childrenStories}/>}</div></article>}
