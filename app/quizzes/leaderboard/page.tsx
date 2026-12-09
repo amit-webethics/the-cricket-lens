@@ -1,7 +1,16 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
+import {ArrowRight,Trophy} from 'lucide-react';
 import LeaderboardHub from '../../../components/LeaderboardHub';
 import {quizzes} from '../../../lib/quizzes';
 import {absoluteUrl} from '../../../lib/seo';
 export const metadata:Metadata={title:'Cricket Quiz Leaderboard',description:'See the highest completed scores in the daily cricket challenge and topic quizzes.',alternates:{canonical:absoluteUrl('/quizzes/leaderboard/')}};
-export default function Page(){return <main id="main" className="lens-page lens-quiz-page"><Link className="lens-link" href="/quizzes/">← All cricket quizzes</Link><h1>Cricket Quiz Leaderboard</h1><p className="lens-intro">Top ten completed attempts per quiz. Daily rankings reset at midnight IST. Ties are ordered by earliest completion. Email addresses are never displayed. Email ownership is not verified; rankings are informal and for fun.</p><LeaderboardHub quizzes={quizzes.map(({slug,title})=>({slug,title}))}/><div className="lens-actions"><Link className="lens-primary" href="/quizzes/daily/">Play today’s challenge</Link><Link className="lens-secondary" href="/quizzes/">Explore quizzes</Link></div></main>}
+export default async function Page({searchParams}:{searchParams:Promise<{quiz?:string|string[]}>}){
+ const {quiz}=await searchParams;
+ const initialSlug=typeof quiz==='string'&&quizzes.some(q=>q.slug===quiz)?quiz:'daily';
+ return <main id="main" className="lens-page lens-quiz-hub lens-rank-page">
+  <nav aria-label="Breadcrumb" className="lens-breadcrumb"><Link className="lens-link" href="/">Home</Link><span aria-hidden="true"> / </span><Link className="lens-link" href="/quizzes/">Cricket quizzes</Link><span aria-hidden="true"> / </span><span aria-current="page">Leaderboard</span></nav>
+  <header className="lens-quiz-hub-header"><div><span className="lens-quiz-entry-kicker"><Trophy size={18} aria-hidden="true"/> CRICKET QUIZ RANKINGS</span><h1>Cricket Quiz Leaderboard</h1><p className="lens-intro">See how your cricket knowledge compares with other fans. Explore the top ten completed scores for each quiz.</p></div><Link className="lens-secondary" href="/quizzes/">Explore quizzes <ArrowRight size={16}/></Link></header>
+  <LeaderboardHub key={initialSlug} initialSlug={initialSlug} quizzes={quizzes.map(({slug,title,topic})=>({slug,title,topic}))}/>
+ </main>
+}
