@@ -10,6 +10,8 @@ import type {Metadata} from 'next';
 import {ArrowLeft, ArrowUpRight} from 'lucide-react';
 import {articles} from '../../../lib/articles';
 import Art from '../../../components/Art';
+import GettyEmbed from '../../../components/GettyEmbed';
+import {parseGettyEmbed} from '../../../lib/cms/getty-embed';
 import {publicContent} from '../../../lib/cms/public';
 import {parseArticleTable} from '../../../lib/cms/article-table';
 
@@ -51,7 +53,7 @@ export default async function Article({params}:{params:Promise<{slug:string}>}){
       <p className="standfirst">{a.description}</p>
       {!a.label&&<ArticleShare slug={a.slug} title={a.title}/>}
     </header>
-    <figure className="article-image">{a.imageUrl?<img className="article-cover" src={a.imageUrl} alt={a.imageAlt||''}/>:<Art kind={a.art}/>}<PhotoCredit credit={a.imageCredit}/></figure>
+    {parseGettyEmbed(a.gettyEmbed)?<GettyEmbed code={a.gettyEmbed} title={a.title}/>:<figure className="article-image">{a.imageUrl?<img className="article-cover" src={a.imageUrl} alt={a.imageAlt||''}/>:<Art kind={a.art}/>}<PhotoCredit credit={a.imageCredit}/></figure>}
     <div className="article-content-layout">
       <div className="article-body">
         {a.label&&<div className="draft-notice"><b>Editorial draft</b><p>This sample match report is awaiting scorecard verification. It is shown here for design review.</p></div>}
