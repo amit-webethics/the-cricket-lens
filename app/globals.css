@@ -426,3 +426,6 @@ body[data-theme="dark"] .story-search-form:focus-within{outline-color:var(--bran
 .feed-heading h1{font-size:18px}.feed-copy h2,.lead-card h2{font-size:19px}
 .score-header h1{font-size:34px}.innings-head h2{font-size:17px}
 @media(max-width:540px){.score-header h1{font-size:26px}}
+
+/* Temporary image-free layout preview */
+img { display: none !important; }
