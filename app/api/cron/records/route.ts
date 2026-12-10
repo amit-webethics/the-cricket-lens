@@ -30,5 +30,5 @@ export async function GET(request:NextRequest){
   const result=await runRecordsQueue(batch?12:100,batch?90000:210000);
   const [after]=await sql<{used:number}[]>`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
   return json({ok:true,...result,used:after.used,limit});
- }catch{console.error('Records cron failed');return json({error:'Records cron failed'},{status:500});}
+ }catch{console.error('Records cron failed');return json({error:'Records cron failed'},500);}
 }

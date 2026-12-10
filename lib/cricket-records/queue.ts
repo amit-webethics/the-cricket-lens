@@ -4,10 +4,11 @@ import {datasetInput,type DatasetInput} from './contract';
 import {initialQueue,retryDelayHours} from './queue-plan';
 import {recordBudget,syncRecordDataset} from './store';
 
-export async function queueStatus(){
+type QueueCounts={total:number;pending:number;due:number;running:number;failed:number};
+export async function queueStatus():Promise<QueueCounts&{paused:boolean}>{
  const sql=database();
- const [settings]=await sql`SELECT paused FROM cricket_record_queue_settings WHERE id=1`;
- const [counts]=await sql`SELECT count(*)::int AS total,
+ const [settings]=await sql<{paused:boolean}[]>`SELECT paused FROM cricket_record_queue_settings WHERE id=1`;
+ const [counts]=await sql<QueueCounts[]>`SELECT count(*)::int AS total,
  count(*) FILTER(WHERE last_success IS NULL)::int AS pending,
  count(*) FILTER(WHERE due_at<=now() AND (lease_until IS NULL OR lease_until<now()))::int AS due,
  count(*) FILTER(WHERE lease_until>now())::int AS running,
