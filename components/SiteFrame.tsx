@@ -17,10 +17,11 @@ const tagManagerBootstrap=`
 })(window,document,'script','dataLayer',${JSON.stringify(containerId)});
 `;
 
-export default function SiteFrame({children,settings,enableTagManager=false}:{
+export default function SiteFrame({children,settings,enableTagManager=false,enableAdvertising=false}:{
   children:React.ReactNode;
   settings?:any;
   enableTagManager?:boolean;
+  enableAdvertising?:boolean;
 }){
   const path=usePathname();
   if(path.startsWith('/admin'))return <>{children}</>;
@@ -29,7 +30,7 @@ export default function SiteFrame({children,settings,enableTagManager=false}:{
   const layout=path==='/'?'shell-home':archive?'shell-archive':/^\/(articles|news)\/.+/.test(normalized)?'shell-detail':'';
 
   return <>
-    {enableTagManager&&!path.startsWith('/quizzes')&&<Script id="cricket-lens-adsense" strategy="afterInteractive" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3383765412829597" crossOrigin="anonymous"/>}
+    {enableAdvertising&&!path.startsWith('/quizzes')&&<Script id="cricket-lens-adsense" strategy="afterInteractive" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3383765412829597" crossOrigin="anonymous"/>}
     {enableTagManager&&<>
       <Script id="cricket-lens-tag-manager" strategy="afterInteractive">{tagManagerBootstrap}</Script>
       <noscript><iframe title="Google Tag Manager" src={`https://www.googletagmanager.com/ns.html?id=${containerId}`} width="0" height="0" hidden/></noscript>
