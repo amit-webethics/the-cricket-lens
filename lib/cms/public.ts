@@ -4,7 +4,7 @@ import {connection} from 'next/server';
 import {listEntries} from './db';
 import {articles as samples,Article} from '../articles';
 import type {ArticleGroupFields} from './article-groups';
-export type PublicArticle=Article&ArticleGroupFields&{id?:string;series?:string;scorecard?:string;author?:string;authorBio?:string;authorRole?:string;imageUrl?:string;imageAlt?:string;imageCredit?:string;publishedAt?:string;createdAt?:string;updatedAt?:string;sources?:{label:string;url:string}[];correctionNote?:string;seoTitle?:string;seoDescription?:string;seoKeywords?:string;ogTitle?:string;ogDescription?:string;socialImage?:string;featured?:boolean;tags?:string[]};
+export type PublicArticle=Article&ArticleGroupFields&{id?:string;series?:string;scorecard?:string;author?:string;authorBio?:string;authorRole?:string;imageUrl?:string;imageAlt?:string;imageCredit?:string;gettyEmbed?:string;publishedAt?:string;createdAt?:string;updatedAt?:string;sources?:{label:string;url:string}[];correctionNote?:string;seoTitle?:string;seoDescription?:string;seoKeywords?:string;ogTitle?:string;ogDescription?:string;socialImage?:string;featured?:boolean;tags?:string[]};
 export const publicContent=cache(async()=>{if(process.env.NEXT_STATIC_REVIEW!=='1')await connection();
  if(!process.env.DATABASE_URL)return {articles:samples as PublicArticle[],news:[] as any[],categories:['Match Reports','Match Previews','Player Analysis','Opinions & Explainers'],pages:[] as any[],settings:null as any,sample:true};
  const [stories,news,categories,authors,pages,settings]=await Promise.all(['articles','news','categories','authors','pages','settings'].map(k=>listEntries(k as any,true)));
