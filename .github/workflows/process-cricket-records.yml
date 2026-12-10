@@ -2,7 +2,7 @@ name: Process Cricket Lens records queue
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '8,23,38,53 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -12,9 +12,9 @@ jobs:
   process:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 25
     steps:
-      - name: Process next automatic records batch
+      - name: Drain available records quota in bounded batches
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         shell: bash
@@ -24,6 +24,31 @@ jobs:
             echo "::error::Configure the repository Actions secret CRON_SECRET to match the production Vercel CRON_SECRET."
             exit 1
           fi
-          curl --silent --show-error --fail-with-body --connect-timeout 15 --max-time 115 \
-            --header "Authorization: Bearer $CRON_SECRET" \
-            'https://thecriclens.com/api/cron/records/?batch=1'
+          # The API owns the durable quota lock, leases and retry policy.
+          # Stop on any non-progress response rather than hammering the provider.
+          for batch in $(seq 1 12); do
+            echo "Processing batch $batch of 12"
+            response=$(curl --silent --show-error --fail-with-body --connect-timeout 15 --max-time 115 \
+              --header "Authorization: Bearer $CRON_SECRET" \
+              'https://thecriclens.com/api/cron/records/?batch=1')
+            if ! jq -e 'type == "object" and .ok == true and (.reason | type == "string")' >/dev/null <<< "$response"; then
+              echo "::error::Unexpected response from records scheduler."
+              exit 1
+            fi
+            jq '{processed,saved,failed,reason,used,limit,resumeAfter}' <<< "$response"
+            reason=$(jq -r '.reason' <<< "$response")
+            if [[ "$reason" != "Batch complete" ]]; then
+              echo "Stopping: $reason"
+              exit 0
+            fi
+            if ! jq -e '(.processed | type == "number") and (.used | type == "number") and (.limit | type == "number")' >/dev/null <<< "$response"; then
+              echo "::error::Missing batch counters."
+              exit 1
+            fi
+            if ! jq -e '.processed > 0 and .used < .limit' >/dev/null <<< "$response"; then
+              echo "No progress or rolling request quota reached."
+              exit 0
+            fi
+            if [[ "$batch" -lt 12 ]]; then sleep 3; fi
+          done
+          echo "Bounded batch run finished; subsequent scheduled runs resume the queue."
