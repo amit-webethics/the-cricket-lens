@@ -427,5 +427,3 @@ body[data-theme="dark"] .story-search-form:focus-within{outline-color:var(--bran
 .score-header h1{font-size:34px}.innings-head h2{font-size:17px}
 @media(max-width:540px){.score-header h1{font-size:26px}}
 
-/* Temporary image-free layout preview */
-img { display: none !important; }
