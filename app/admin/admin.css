@@ -52,3 +52,14 @@
 .admin-root .admin-brand-inputs input[type="color"]{width:43px;height:40px;padding:4px;cursor:pointer}
 .admin-root .admin-brand-inputs input#brand-color-hex{width:100px;height:40px}
 .admin-brand-preview{display:grid;place-items:center;min-height:40px;padding:0 14px;border:1px solid var(--admin-line);border-radius:5px;font-weight:600}
+
+/* Keep all admin navigation reachable within the fixed viewport sidebar. */
+.admin-sidebar{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+.admin-sidebar>.admin-logo,.admin-sidebar>.admin-nav-label,.admin-sidebar>.admin-sidebar-bottom{flex-shrink:0}
+.admin-sidebar>nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#b5bac9 transparent;scroll-padding-block:6px;padding:5px 5px 5px 4px;margin:-5px -5px -5px -4px}
+.admin-sidebar>nav>a{flex-shrink:0;min-width:0}
+.admin-sidebar>nav>a>svg{flex-shrink:0}
+.admin-sidebar>nav>a:focus-visible{outline-offset:-3px}
+.admin-sidebar-bottom{padding-top:16px;gap:12px}
+@media(max-height:720px){.admin-sidebar{padding-top:18px;padding-bottom:16px}.admin-sidebar>.admin-logo{padding-bottom:18px}.admin-logo small{margin-top:8px}.admin-sidebar>.admin-nav-label{margin-bottom:10px}.admin-sidebar-bottom{padding-top:12px;gap:8px}}
+@media(max-height:420px){.admin-sidebar>nav{flex:0 0 auto;overflow:visible}.admin-sidebar-bottom{margin-top:12px}}
