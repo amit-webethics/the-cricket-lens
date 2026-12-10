@@ -146,3 +146,7 @@ body[data-theme="dark"] :is(.archive-label,.archive-tabs a[aria-current="page"],
 body[data-theme="dark"] :is(.lens-rank-option-icon,.lens-rank-rules svg,.lens-rank-heading-icon,.lens-rank-empty>svg,.lens-rank-number.rank-1,.lens-rank-number.rank-2,.lens-rank-number.rank-3){color:var(--brand-dark-link,#c1bfff)}
 @media(max-width:850px){.lens-rank-layout{grid-template-columns:1fr;gap:18px}.lens-rank-options{grid-template-columns:repeat(2,minmax(0,1fr))}.lens-rank-rules{grid-row:auto}.lens-rank-sidebar{display:contents}.lens-rank-picker{grid-row:1}.lens-rank-main{grid-row:2}.lens-rank-rules{grid-row:3}}
 @media(max-width:480px){.lens-rank-options{grid-template-columns:1fr}.lens-rank-picker,.lens-rank-rules{padding:14px}.lens-rank-table-heading{padding:14px;gap:9px}.lens-rank-heading-icon{width:38px;height:38px}.lens-rank-expanded th,.lens-rank-expanded td{padding:12px 9px;font-size:13px}.lens-rank-expanded th:first-child,.lens-rank-expanded td:first-child{width:25%}.lens-rank-invite{padding:16px}.lens-rank-invite .lens-primary{width:100%}.lens-rank-empty{min-height:220px;padding:20px 14px}}
+
+/* Official embeds keep their native aspect ratio and attribution; never crop the viewer. */
+.lens-getty-card{display:block;min-width:0;width:100%;align-self:start}
+.lens-getty-card iframe{max-width:100%;border:0}
