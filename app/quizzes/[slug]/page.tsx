@@ -18,14 +18,14 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){con
     <p className="lens-intro">{quiz.description}</p>
     <div className="lens-quiz-facts">
      <div><ListChecks size={21} aria-hidden="true"/><strong>{quiz.questions.length} questions</strong><span>Multiple choice</span></div>
-     <div><Clock size={21} aria-hidden="true"/><strong>3–5 minutes</strong><span>Estimated duration</span></div>
+     <div><Clock size={21} aria-hidden="true"/><strong>60 seconds</strong><span>Time limit</span></div>
      <div><BarChart3 size={21} aria-hidden="true"/><strong>{quiz.difficulty}</strong><span>Difficulty</span></div>
     </div>
     {date&&<p className="lens-quiz-date"><CalendarDays size={18} aria-hidden="true"/><span><strong>{date} · IST</strong><br/>A fresh selection at midnight India Standard Time.</span></p>}
    </div>
    <section className="lens-quiz-entry-guide" aria-labelledby="quiz-guide-title">
     <h2 id="quiz-guide-title">How to play</h2>
-    <ol><li>Enter your display name and email to start.</li><li>Choose an answer and confirm it. Confirmed answers cannot be changed.</li><li>Complete all questions to submit your score to the leaderboard.</li></ol>
+    <ol><li>Enter your display name and email to start.</li><li>Choose an answer to move immediately to the next question. Answers cannot be changed.</li><li>Answer as many questions as you can in 60 seconds. Your score is submitted automatically.</li></ol>
     <p className="lens-quiz-rule"><ShieldCheck size={19} aria-hidden="true"/><span>One ranked attempt per email {date?'per day':'for this quiz'}. Your name and score are public; your email remains private.</span></p>
     <Link className="lens-link" href="/quizzes/leaderboard/">View the cricket leaderboard <ArrowRight size={16}/></Link>
    </section>
