@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {Question} from './quizzes';
 export const durationSchema=z.number().int().min(15).max(600);
 export const difficultySchema=z.enum(['easy','medium','hard','mixed']);
-export const slugSchema=z.string().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).refine(s=>!['daily','leaderboard'].includes(s),'Reserved quiz slug');
+export const slugSchema=z.string().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).refine(s=>!['daily','leaderboard','quick-play'].includes(s),'Reserved quiz slug');
 export const questionFields=z.object({prompt:z.string().trim().min(5).max(240),options:z.array(z.string().trim().min(1).max(160)).length(4).refine(a=>new Set(a.map(x=>x.toLowerCase())).size===4,'Answer options must be distinct'),correct:z.number().int().min(0).max(3),category:z.string().trim().min(1).max(80),difficulty:difficultySchema,source:z.url().refine(s=>s.startsWith('https://'),'Use an HTTPS verification source').max(1000),active:z.boolean().default(false)});
 export const questionSaveSchema=questionFields.extend({id:z.string().max(100).optional(),revision:z.number().int().positive().optional()});
 export const questionImportSchema=z.array(questionFields.omit({active:true})).min(1).max(500);
