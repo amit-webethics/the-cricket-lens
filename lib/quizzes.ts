@@ -266,7 +266,7 @@ export const quizzes:Quiz[]=[
       },
       {
         "id": "player-careers-10",
-        "prompt": "What was Lara's unbeaten first-class score against Warwickshire in 1994?",
+        "prompt": "What was Lara's unbeaten first-class score for Warwickshire against Durham in 1994?",
         "options": [
           "400",
           "450",
@@ -274,8 +274,8 @@ export const quizzes:Quiz[]=[
           "499"
         ],
         "correct": 2,
-        "explanation": "Lara made 501 not out in that first-class innings.",
-        "source": "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-brian-lara?appview=true"
+        "explanation": "Lara made 501 not out for Warwickshire against Durham.",
+        "source": "https://i.imgci.com/link_to_database/ARCHIVE/1994/ENG_LOCAL/CC/R06/WARWICKS_DURHAM_CC_02-06JUN1994.html"
       }
     ]
   },

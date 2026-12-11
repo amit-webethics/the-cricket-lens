@@ -1,24 +1,53 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {ArrowRight,LockKeyhole,UserRound} from 'lucide-react';
+import {ArrowRight,LockKeyhole,UserRound,Timer} from 'lucide-react';
 import Leaderboard from './Leaderboard';
-
+import QuizResultCard from './QuizResultCard';
+import {QUIZ_DURATION_SECONDS} from '../lib/quiz-timing';
 type PublicQuestion={id:string;prompt:string;options:string[]};
-type Review=PublicQuestion&{selected:number;correct:number;explanation:string;source:string};
-type View={token?:string;slug:string;period:string;total:number;answered:number;score:number;question:PublicQuestion|null;review:Review[];finished:boolean};
-async function request(input:unknown):Promise<View>{const response=await fetch('/api/quizzes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Quiz request failed');return data}
-export default function QuizPlayer({slug,date}:{slug:string;date?:string}){
+type View={token?:string;slug:string;period:string;total:number;answered:number;score:number|null;questions:PublicQuestion[];finished:boolean;remainingMs:number;elapsedMs:number|null;durationSeconds:number};
+type Pending={index:number;choice:number};
+async function request(input:unknown):Promise<View>{const response=await fetch('/api/quizzes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Quiz request failed');return data}
+export default function QuizPlayer({slug,date,durationSeconds=QUIZ_DURATION_SECONDS}:{slug:string;date?:string;durationSeconds?:number}){
  const key='criclens-ranked-v1:'+slug+':'+(date||'all-time');
- const [token,setToken]=useState('');const [view,setView]=useState<View|null>(null);const [name,setName]=useState('');const [email,setEmail]=useState('');const [consent,setConsent]=useState(false);const [selected,setSelected]=useState<number|null>(null);const [feedback,setFeedback]=useState<Review|null>(null);const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const [view,setView]=useState<View|null>(null);const [name,setName]=useState('');const [email,setEmail]=useState('');const [consent,setConsent]=useState(false);const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const [cursor,setCursor]=useState(0);const [seconds,setSeconds]=useState(durationSeconds);const [deadline,setDeadline]=useState(0);
+ const token=useRef(''),cursorRef=useRef(0),pending=useRef<Pending[]>([]),running=useRef(false),finishRequested=useRef(false),finished=useRef(false),deadlineRef=useRef(0);
  const heading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{let active=true;async function restore(){try{const saved=localStorage.getItem(key);if(saved){const result=await request({action:'resume',token:saved});if(active&&result.slug===slug&&result.period===(date||'all-time')){setToken(saved);setView(result)}}}catch(e){if(active)setError(e instanceof Error?e.message:'Unable to resume')}finally{if(active)setLoading(false)}}void restore();return()=>{active=false}},[key,slug,date]);
- async function start(e:React.FormEvent){e.preventDefault();if(busy||!consent)return;setBusy(true);setError('');try{const result=await request({action:'start',slug,name,email,consent});if(!result.token)throw new Error('Missing quiz session');try{localStorage.setItem(key,result.token)}catch{}setToken(result.token);setView(result);setName('');setEmail('')}catch(e){setError(e instanceof Error?e.message:'Unable to start')}finally{setBusy(false)}}
- async function confirm(){if(busy||selected===null||!view||!view.question)return;setBusy(true);setError('');try{const result=await request({action:'answer',token,index:view.answered,choice:selected});setFeedback(result.review[result.review.length-1]);setView(result)}catch(e){setError(e instanceof Error?e.message:'Unable to save answer')}finally{setBusy(false)}}
- function next(){setFeedback(null);setSelected(null);requestAnimationFrame(()=>heading.current?.focus())}
+ function syncClock(result:View){const next=Date.now()+result.remainingMs;deadlineRef.current=next;setDeadline(next);setSeconds(Math.ceil(result.remainingMs/1000))}
+ function initialize(result:View,saved:string){token.current=saved;cursorRef.current=result.answered;setCursor(result.answered);finished.current=result.finished;setView(result);syncClock(result)}
+ useEffect(()=>{let active=true;async function restore(){try{const saved=localStorage.getItem(key);if(saved){const result=await request({action:'resume',token:saved});if(active&&result.slug===slug&&result.period===(date||'all-time'))initialize(result,saved)}}catch(e){if(active)setError(e instanceof Error?e.message:'Unable to resume')}finally{if(active)setLoading(false)}}void restore();return()=>{active=false}},[key,slug,date]);
+ async function start(e:React.FormEvent){e.preventDefault();if(busy||!consent)return;setBusy(true);setError('');try{const result=await request({action:'start',slug,name,email,consent});if(!result.token)throw new Error('Missing quiz session');try{localStorage.setItem(key,result.token)}catch{}initialize(result,result.token);setName('');setEmail('')}catch(e){setError(e instanceof Error?e.message:'Unable to start')}finally{setBusy(false)}}
+ async function flush(){
+  if(running.current||finished.current||!token.current)return;
+  running.current=true;setError('');
+  try{
+   while(pending.current.length&&!finished.current){
+    const item=pending.current[0];const result=await request({action:'answer',token:token.current,...item});
+    pending.current.shift();setView(result);finished.current=result.finished;
+   }
+   if(finishRequested.current&&!finished.current){
+    const result=await request({action:'finish',token:token.current});setView(result);finished.current=result.finished;
+    if(!result.finished){finishRequested.current=false;syncClock(result)}
+   }
+   if(finished.current){pending.current=[];finishRequested.current=false}
+  }catch(e){setError(e instanceof Error?e.message:'Unable to save answers. Retry to reconnect.')}
+  finally{running.current=false}
+ }
+ useEffect(()=>{
+  if(!deadline||view?.finished)return;
+  function tick(){const left=Math.max(0,deadline-Date.now());setSeconds(Math.ceil(left/1000));if(left===0&&!finishRequested.current&&!finished.current){finishRequested.current=true;void flush()}}
+  tick();const interval=window.setInterval(tick,150);return()=>window.clearInterval(interval);
+ },[deadline,view?.finished]);
+ useEffect(()=>{if(cursor>0)heading.current?.focus()},[cursor]);
+ function choose(choice:number,index:number){
+  if(!view||finished.current||index!==cursorRef.current||index>=view.total||Date.now()>=deadlineRef.current)return;
+  pending.current.push({index,choice});cursorRef.current=index+1;setCursor(index+1);void flush();
+ }
  if(loading)return <section className="lens-quiz-play lens-quiz-loading"><p role="status">Opening quiz…</p></section>;
  if(!view)return <section className="lens-quiz-play lens-quiz-registration" aria-labelledby="quiz-register-title"><div className="lens-register-heading"><span className="lens-register-icon"><UserRound size={23} aria-hidden="true"/></span><div><span className="lens-kicker">FREE TO PLAY</span><h2 id="quiz-register-title">Enter your details to play</h2></div></div><p className="lens-register-intro">Join the leaderboard with your name and email. No password or account required.</p>{error&&<p role="alert">{error}</p>}<form className="lens-register" onSubmit={start}><label>Display name<input required autoComplete="nickname" placeholder="Enter your display name" minLength={2} maxLength={60} value={name} onChange={e=>setName(e.target.value)} disabled={busy}/></label><label>Email address<input required type="email" autoComplete="email" placeholder="Enter your email address" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/></label><label className="lens-consent"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={busy}/><span>I agree to display my name and score on the public leaderboard and have read the <Link className="lens-link" href="/privacy/">privacy policy</Link>.</span></label><button className="lens-primary" disabled={busy||!consent}>{busy?'Starting…':'Start quiz'} <ArrowRight size={17} aria-hidden="true"/></button></form><p className="lens-register-privacy"><LockKeyhole size={15} aria-hidden="true"/> Your email address is never displayed publicly.</p></section>;
- if(view.finished&&!feedback)return <section className="lens-quiz-play"><h2 ref={heading} tabIndex={-1}>Your result: {view.score} / {view.total}</h2><p>Your ranked result has been recorded. You can review your answers or try another quiz.</p><div className="lens-actions"><Link className="lens-primary" href={'/quizzes/leaderboard/?quiz='+encodeURIComponent(slug)}>View leaderboard</Link><Link className="lens-secondary" href="/quizzes/">Try another quiz</Link></div><Leaderboard slug={slug}/><h3>Answer review</h3><ol className="lens-review">{view.review.map(q=><li key={q.id}><strong>{q.prompt}</strong><p>Your answer: {q.options[q.selected]} — {q.selected===q.correct?'Correct':'Incorrect'}</p><p>Correct answer: {q.options[q.correct]}. {q.explanation}</p><a className="lens-link" href={q.source} target="_blank" rel="noreferrer">ICC reference</a></li>)}</ol></section>;
- const question=feedback||view.question;if(!question)return null;
- return <section className="lens-quiz-play" aria-labelledby="question-heading"><p role="status">Question {feedback?view.answered:view.answered+1} of {view.total} · Score {view.score}</p><progress value={view.answered} max={view.total} aria-label="Quiz progress"/><h2 ref={heading} tabIndex={-1} id="question-heading">{question.prompt}</h2><fieldset className="lens-answers" disabled={busy||!!feedback}><legend className="visually-hidden">Choose one answer</legend>{question.options.map((option,i)=><label key={i} className={feedback&&i===feedback.correct?'correct':feedback&&i===feedback.selected?'incorrect':selected===i?'chosen':''}><input type="radio" name="quiz-answer" checked={(feedback?feedback.selected:selected)===i} onChange={()=>setSelected(i)}/><span>{option}</span></label>)}</fieldset>{feedback&&<div className="lens-feedback" role="status"><strong>{feedback.selected===feedback.correct?'Correct!':'Not quite.'} {feedback.options[feedback.correct]}</strong><p>{feedback.explanation}</p><a className="lens-link" href={feedback.source} target="_blank" rel="noreferrer">Read ICC reference</a></div>}{error&&<p role="alert">{error}</p>}<button className="lens-primary" onClick={feedback?next:confirm} disabled={busy||(!feedback&&selected===null)}>{busy?'Saving…':feedback?(view.finished?'See results':'Next question'):'Check answer'}</button></section>
+ if(view.finished)return <section className="lens-quiz-play"><QuizResultCard score={view.score??0} total={view.total} answered={view.answered} elapsedMs={view.elapsedMs} ranked sharePath={'/quizzes/'+encodeURIComponent(slug)+'/'} leaderboardPath={'/quizzes/leaderboard/?quiz='+encodeURIComponent(slug)}/><Leaderboard slug={slug}/></section>;
+ const question=view.questions[cursor];
+ return <section className="lens-quiz-play" aria-labelledby="question-heading"><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><p role="status">Question {Math.min(cursor+1,view.total)} of {view.total}</p><strong style={{display:'flex',gap:6,alignItems:'center',fontVariantNumeric:'tabular-nums',color:seconds<=10?'#dc2626':undefined}} aria-label="Seconds remaining"><Timer size={20} aria-hidden="true"/>{seconds}s</strong></div><progress value={cursor} max={view.total} aria-label="Quiz progress"/>{question&&seconds>0?<><h2 ref={heading} tabIndex={-1} id="question-heading">{question.prompt}</h2><div className="lens-answers">{question.options.map((option,i)=><button key={question.id+':'+i} type="button" className="lens-secondary" style={{textAlign:'left',width:'100%',justifyContent:'flex-start',minHeight:48}} onClick={()=>choose(i,cursor)}>{option}</button>)}</div><p>Select an answer to continue automatically.</p></>:<h2 id="question-heading" role="status">Submitting your results…</h2>}{error&&<div role="alert"><p>{error}</p><button type="button" className="lens-secondary" onClick={()=>void flush()}>Retry saving</button></div>}</section>
 }

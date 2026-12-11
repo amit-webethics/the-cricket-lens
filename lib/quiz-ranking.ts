@@ -9,4 +9,4 @@ export function applyAnswer(questions:Question[],answers:number[],index:number,c
  if(index!==answers.length)throw new Error('Answer the current question first');
  return [...answers,choice];
 }
-export function attemptView(questions:Question[],answers:number[]){const finished=answers.length===questions.length;return {total:questions.length,answered:answers.length,score:scoreQuiz(questions,answers),question:finished?null:publicQuestion(questions[answers.length]),review:questions.slice(0,answers.length).map((q,i)=>reviewAnswer(q,answers[i])),finished}}
+export function attemptView(questions:Question[],answers:number[],finished=answers.length===questions.length){return {total:questions.length,answered:answers.length,score:finished?scoreQuiz(questions,answers):null,question:finished?null:publicQuestion(questions[answers.length]),questions:finished?[]:questions.map(publicQuestion),review:[],finished}}

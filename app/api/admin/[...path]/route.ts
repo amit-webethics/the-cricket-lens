@@ -19,6 +19,32 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
  if(req.method!=='GET'&&!sameOrigin(req))return json({error:'Request origin is not allowed'},403);
  if(path[0]==='session'&&req.method==='GET')return json({configured:!!process.env.NEON_AUTH_BASE_URL,authenticated:await isAdmin()});
  if(!await isAdmin())return json({error:'Sign in with the authorised admin account'},401);
+ if(path[0]==='quiz-bank'){
+  const {listBank,saveBankQuestion,importBank}=await import('../../../../lib/quiz-catalog');
+  if(path.length===1&&req.method==='GET')return json({items:await listBank()});
+  if(path.length===1&&req.method==='POST')return json(await saveBankQuestion(await req.json()));
+  if(path[1]==='import'&&path.length===2&&req.method==='POST'){const raw=await req.text();if(Buffer.byteLength(raw)>1_000_000)return json({error:'Question import is too large.'},413);return json(await importBank(JSON.parse(raw)));}
+  return json({error:'Method not allowed'},405);
+ }
+ if(path[0]==='quiz-catalog'&&path.length===1){
+  const {listCatalog,saveCatalog}=await import('../../../../lib/quiz-catalog');
+  if(req.method==='GET')return json({items:await listCatalog()});
+  if(req.method==='POST')return json(await saveCatalog(await req.json()));
+  return json({error:'Method not allowed'},405);
+ }
+ if(path[0]==='quiz-daily'){
+  const {listDailySchedules,previewDaily,saveDaily,clearDaily}=await import('../../../../lib/quiz-catalog');
+  if(path.length===1&&req.method==='GET'){const day=req.nextUrl.searchParams.get('day');return json(day?await previewDaily(day):{items:await listDailySchedules()});}
+  if(path.length===1&&req.method==='POST')return json(await saveDaily(await req.json()));
+  if(path[1]==='clear'&&req.method==='POST')return json(await clearDaily(z.object({day:z.string()}).parse(await req.json()).day));
+  return json({error:'Method not allowed'},405);
+ }
+ if(path[0]==='quiz-config'&&path.length===1){
+  const {listQuizConfig,saveQuizConfig}=await import('../../../../lib/quiz-config');
+  if(req.method==='GET')return json({items:await listQuizConfig()});
+  if(req.method==='POST')return json(await saveQuizConfig(await req.json()));
+  return json({error:'Method not allowed'},405);
+ }
  if(path[0]==='quiz-results'&&path.length===1){
   const {adminQuizResults,moderateQuizResult}=await import('../../../../lib/quiz-attempts');
   if(req.method==='GET')return json({items:await adminQuizResults()});
