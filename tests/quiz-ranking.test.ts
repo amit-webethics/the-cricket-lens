@@ -7,3 +7,6 @@ test('daily and all-time ranking periods are distinct',()=>{assert.equal(rankedQ
 
 import {remainingQuizMs,elapsedQuizMs} from '../lib/quiz-timing';
 test('timer calculations clamp at expiry and zero',()=>{const deadline=new Date(60000);assert.equal(remainingQuizMs(deadline,15000),45000);assert.equal(remainingQuizMs(deadline,61000),0);assert.equal(elapsedQuizMs(deadline,15000),15000);assert.equal(elapsedQuizMs(deadline,61000),60000);assert.equal(elapsedQuizMs(deadline,-1000),0)});
+
+import {quizSocialItem} from '../lib/quiz-social';
+test('quiz social metadata does not contain answers and rejects unknown slugs or invalid dates',()=>{const item=quizSocialItem('daily','2026-12-11')!;assert.equal(item.date,'2026-12-11');assert.equal(item.count,10);assert.ok(item.cover.includes('date=2026-12-11'));assert.ok(!('questions' in item));assert.equal(quizSocialItem('daily','2026-02-30'),null);assert.equal(quizSocialItem('unknown'),null);assert.equal(elapsedQuizMs(new Date(120000),30000,120),30000)});

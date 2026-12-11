@@ -7,7 +7,7 @@ import {QUIZ_DURATION_SECONDS} from '../lib/quiz-timing';
 type PublicQuestion={id:string;prompt:string;options:string[]};
 type View={token?:string;slug:string;period:string;total:number;answered:number;score:number|null;questions:PublicQuestion[];finished:boolean;remainingMs:number;elapsedMs:number|null;durationSeconds:number};
 type Pending={index:number;choice:number};
-async function request(input:unknown):Promise<View>{const response=await fetch('/api/quizzes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Quiz request failed');return data}
+async function request(input:unknown):Promise<View>{const response=await fetch('/api/quizzes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input),cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await response.json();if(!response.ok)throw new Error(data.error||'Quiz request failed');return data}
 export default function QuizPlayer({slug,date,durationSeconds=QUIZ_DURATION_SECONDS}:{slug:string;date?:string;durationSeconds?:number}){
  const key='criclens-ranked-v1:'+slug+':'+(date||'all-time');
  const [view,setView]=useState<View|null>(null);const [name,setName]=useState('');const [email,setEmail]=useState('');const [consent,setConsent]=useState(false);const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState('');

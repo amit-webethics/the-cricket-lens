@@ -59,7 +59,7 @@ export default function InstagramComposer() {
       let previous: Prepared | null = null;
       try { previous = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch {}
       const initial = items.find(article => article.id === (fromQuiz?'quiz:'+fromQuiz:fromArticle));
-      if(previous&&(fromQuiz||fromArticle)&&previous.articleId!==initial?.id)previous=null;
+      // Preserve a prepared container until it is published or explicitly discarded.
       setPrepared(previous);
       setArticleId(previous?.articleId || initial?.id || '');
       setCaption(previous?.caption || initialCaption(initial));

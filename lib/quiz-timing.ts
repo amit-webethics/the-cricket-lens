@@ -1,4 +1,4 @@
-// Shared default until per-quiz admin configuration is introduced.
+// Default for quizzes without an explicit admin time limit.
 export const QUIZ_DURATION_SECONDS=60;
 export function remainingQuizMs(deadline:Date|string,now=Date.now()){
  return Math.max(0,Date.parse(typeof deadline==='string'?deadline:deadline.toISOString())-now);

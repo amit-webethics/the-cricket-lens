@@ -21,10 +21,10 @@ export async function handleQuizRequest(input:unknown,ip:string){
   const ranked=rankedQuiz(data.slug);if(!ranked)throw new QuizRequestError('Quiz not found',404);
   const duration=await quizDuration(data.slug);
   const token=randomBytes(32).toString('hex');
-  // An abandoned, unanswered attempt may be restarted after 30 minutes. Answered attempts never reset.
+  // Only legacy untimed, unanswered attempts may restart. Timed attempts expose all prompts, so never reset their clock.
   const rows=await sql<AttemptRow[]>`INSERT INTO quiz_attempts(token_hash,quiz_slug,period,display_name,email,questions,deadline_at,duration_seconds) VALUES(${hash(token)},${data.slug},${ranked.period},${data.name},${data.email},${sql.json(ranked.quiz.questions)},clock_timestamp()+${duration}*interval '1 second',${duration})
   ON CONFLICT(quiz_slug,period,email) DO UPDATE SET token_hash=excluded.token_hash,display_name=excluded.display_name,questions=excluded.questions,created_at=now(),deadline_at=excluded.deadline_at,duration_seconds=excluded.duration_seconds,elapsed_ms=NULL
-  WHERE quiz_attempts.completed_at IS NULL AND jsonb_array_length(quiz_attempts.answers)=0 AND quiz_attempts.created_at<now()-interval '30 minutes'
+  WHERE quiz_attempts.completed_at IS NULL AND quiz_attempts.deadline_at IS NULL AND jsonb_array_length(quiz_attempts.answers)=0 AND quiz_attempts.created_at<now()-interval '30 minutes'
   RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds`;
   if(!rows.length)throw new QuizRequestError('A ranked attempt already exists for this email. Resume it in the original browser. Only one ranked attempt is allowed for each quiz or daily challenge.',409);
   return {token,...view(rows[0])};
