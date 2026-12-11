@@ -2,11 +2,12 @@ import type {Metadata} from 'next';
 import Link from 'next/link';
 import {ArrowRight,Trophy} from 'lucide-react';
 import LeaderboardHub from '../../../components/LeaderboardHub';
-import {quizzes} from '../../../lib/quizzes';
+import {publicQuizzes} from '../../../lib/quiz-catalog';
+export const dynamic='force-dynamic';
 import {absoluteUrl} from '../../../lib/seo';
 export const metadata:Metadata={title:'Cricket Quiz Leaderboard',description:'See the highest completed scores in the daily cricket challenge and topic quizzes.',alternates:{canonical:absoluteUrl('/quizzes/leaderboard/')}};
 export default async function Page({searchParams}:{searchParams:Promise<{quiz?:string|string[]}>}){
- const {quiz}=await searchParams;
+ const {quiz}=await searchParams;const quizzes=await publicQuizzes();
  const initialSlug=typeof quiz==='string'&&quizzes.some(q=>q.slug===quiz)?quiz:'daily';
  return <main id="main" className="lens-page lens-quiz-hub lens-rank-page">
   <nav aria-label="Breadcrumb" className="lens-breadcrumb"><Link className="lens-link" href="/">Home</Link><span aria-hidden="true"> / </span><Link className="lens-link" href="/quizzes/">Cricket quizzes</Link><span aria-hidden="true"> / </span><span aria-current="page">Leaderboard</span></nav>

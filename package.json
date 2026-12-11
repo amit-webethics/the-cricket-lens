@@ -12,7 +12,7 @@
     "build:review": "node scripts/build-review.mjs",
     "test:cms": "node --import tsx --test tests/cms.test.ts",
     "db:import": "node --import tsx scripts/import-content.ts",
-    "test:quizzes": "node --import tsx --test tests/quizzes.test.ts tests/quiz-ranking.test.ts"
+    "test:quizzes": "node --import tsx --test tests/quizzes.test.ts tests/quiz-ranking.test.ts tests/quiz-catalog-rules.test.ts"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

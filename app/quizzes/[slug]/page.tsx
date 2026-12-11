@@ -3,12 +3,12 @@ import Link from 'next/link';
 import {ArrowRight,Clock,CalendarDays,ListChecks,Trophy,ShieldCheck,BarChart3} from 'lucide-react';
 import {notFound} from 'next/navigation';
 import QuizPlayer from '../../../components/QuizPlayer';
-import {quizzes,dailyQuiz,challengeDate,quizPath,QUIZ_REVIEW_DATE} from '../../../lib/quizzes';
+import {quizPath} from '../../../lib/quizzes';
 import {absoluteUrl} from '../../../lib/seo';
-import {quizDuration} from '../../../lib/quiz-config';
+import {getPlayableQuiz} from '../../../lib/quiz-catalog';
 export const dynamic='force-dynamic';
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const quiz=slug==='daily'?dailyQuiz():quizzes.find(q=>q.slug===slug);if(!quiz)return {title:'Quiz not found',robots:{index:false}};return {title:quiz.title,description:quiz.description,alternates:{canonical:absoluteUrl(quizPath(slug))}}}
-export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const date=slug==='daily'?challengeDate():undefined;const quiz=date?dailyQuiz(date):quizzes.find(q=>q.slug===slug);if(!quiz)notFound();const duration=await quizDuration(slug);const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Cricket Quizzes',item:absoluteUrl('/quizzes/')},{'@type':'ListItem',position:2,name:quiz.title,item:absoluteUrl(quizPath(slug))}]};return <main id="main" className="lens-page lens-quiz-entry-page">
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const quiz=(await getPlayableQuiz(slug))?.quiz;if(!quiz)return {title:'Quiz not found',robots:{index:false}};return {title:quiz.title,description:quiz.description,alternates:{canonical:absoluteUrl(quizPath(slug))}}}
+export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const playable=await getPlayableQuiz(slug);if(!playable)notFound();const {quiz,durationSeconds:duration}=playable;const date=slug==='daily'?playable.period:undefined;const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Cricket Quizzes',item:absoluteUrl('/quizzes/')},{'@type':'ListItem',position:2,name:quiz.title,item:absoluteUrl(quizPath(slug))}]};return <main id="main" className="lens-page lens-quiz-entry-page">
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb).replace(/</g,'\\u003c')}}/>
  <nav aria-label="Breadcrumb" className="lens-breadcrumb"><Link className="lens-link" href="/quizzes/">Cricket quizzes</Link><span aria-hidden="true"> / </span><span aria-current="page">{quiz.title}</span></nav>
  <div className="lens-quiz-entry-grid">
@@ -30,7 +30,7 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){con
     <p className="lens-quiz-rule"><ShieldCheck size={19} aria-hidden="true"/><span>One ranked attempt per email {date?'per day':'for this quiz'}. Your name and score are public; your email remains private.</span></p>
     <Link className="lens-link" href="/quizzes/leaderboard/">View the cricket leaderboard <ArrowRight size={16}/></Link>
    </section>
-   <div className="lens-quiz-entry-source"><p className="lens-kicker">Prepared by The Cricket Lens · Source check: {QUIZ_REVIEW_DATE}</p><Link className="lens-link" href="/corrections/">Report a factual error</Link></div>
+   <div className="lens-quiz-entry-source"><p className="lens-kicker">Prepared by The Cricket Lens</p><Link className="lens-link" href="/corrections/">Report a factual error</Link></div>
   </div>
   <div className="lens-quiz-entry-player"><QuizPlayer key={date||slug} slug={slug} date={date} durationSeconds={duration}/></div>
  </div>

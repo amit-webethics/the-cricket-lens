@@ -8,3 +8,13 @@ export function quizSocialItem(slug:string,date?:string){
  return {id:'quiz:'+slug,kind:'quiz' as const,title:quiz.title,slug,description:quiz.questions.length+' questions. Beat the clock and challenge your cricket knowledge.',cover,date:period,count:quiz.questions.length};
 }
 export function quizSocialItems(){return ['daily',...quizzes.map(q=>q.slug)].map(slug=>quizSocialItem(slug)!)}
+
+import {getPlayableQuiz,publicQuizzes,currentDaily} from './quiz-catalog';
+function liveSocial(quiz:import('./quizzes').Quiz,period?:string){
+ return {id:'quiz:'+quiz.slug,kind:'quiz' as const,title:quiz.title,slug:quiz.slug,description:quiz.questions.length+' questions. Beat the clock and challenge your cricket knowledge.',cover:'/api/quiz-share/'+encodeURIComponent(quiz.slug)+'/'+(period?'?date='+encodeURIComponent(period):''),date:period,count:quiz.questions.length};
+}
+export async function liveQuizSocialItem(slug:string,date?:string){
+ if(slug==='daily'&&date&&date!==challengeDate())return null;
+ const item=await getPlayableQuiz(slug);return item?liveSocial(item.quiz,slug==='daily'?item.period:undefined):null;
+}
+export async function liveQuizSocialItems(){const [daily,quizzes]=await Promise.all([currentDaily(),publicQuizzes()]);return [...(daily?[liveSocial(daily.quiz,daily.period)]:[]),...quizzes.map(q=>liveSocial(q))]}

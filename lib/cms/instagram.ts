@@ -2,7 +2,7 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {absoluteUrl, SITE_URL} from '../seo';
 import {database} from './db';
-import {quizSocialItem,quizSocialItems} from '../quiz-social';
+import {liveQuizSocialItem,liveQuizSocialItems} from '../quiz-social';
 import {challengeDate} from '../quizzes';
 
 const graphUrl = 'https://graph.instagram.com/v27.0/';
@@ -108,7 +108,7 @@ export async function handleInstagram(req: Request, path: string[]) {
   try {
     if (req.method === 'GET' && path.length === 1) {
       if (path[0] === 'account') return result({account: token ? await accountFor(token) : null});
-      if (path[0] === 'quizzes') return result({items:quizSocialItems()});
+      if (path[0] === 'quizzes') return result({items:await liveQuizSocialItems()});
       if (path[0] === 'articles') {
         const items = await database()`
           SELECT id,title,slug,COALESCE(data->>'description','') AS description,
@@ -133,7 +133,7 @@ export async function handleInstagram(req: Request, path: string[]) {
       if (account.id !== accountId) throw new InstagramError('The connected Instagram account changed. Reload the composer.', 409);
       let photo:{url:string;alt:string|null};
       if(quizSlug){
-        const quiz=quizSocialItem(quizSlug,quizDate);
+        const quiz=await liveQuizSocialItem(quizSlug,quizDate);
         if(!quiz||(quizSlug==='daily'&&quiz.date!==challengeDate()))throw new InstagramError('Choose a current quiz. Reload the composer for today’s challenge.',400);
         if(mediaId){const [image]=await database()<{mime_type:string;alt:string}[]>`SELECT mime_type,alt FROM cms_media WHERE id=${mediaId}`;if(image?.mime_type!=='image/jpeg')throw new InstagramError('Choose a JPEG for the Instagram photo.',400);photo={url:absoluteUrl('/api/media/'+mediaId+'/'),alt:image.alt};}
         else photo={url:absoluteUrl(quiz.cover),alt:quiz.title+' — play on The Cric Lens'};
