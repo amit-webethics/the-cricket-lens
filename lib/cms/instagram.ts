@@ -2,6 +2,8 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 import {z} from 'zod';
 import {absoluteUrl, SITE_URL} from '../seo';
 import {database} from './db';
+import {quizSocialItem,quizSocialItems} from '../quiz-social';
+import {challengeDate} from '../quizzes';
 
 const graphUrl = 'https://graph.instagram.com/v27.0/';
 const instagramId = z.string().regex(/^\d{1,30}$/);
@@ -11,11 +13,13 @@ const accountSchema = z.object({
   username: z.string().regex(/^[\w.]{1,30}$/),
 });
 const prepareSchema = z.object({
-  articleId: z.uuid(),
+  articleId: z.uuid().optional(),
+  quizSlug: z.string().max(80).optional(),
+  quizDate: z.string().max(10).optional(),
   accountId: instagramId,
   caption: z.string().trim().min(1).max(2200),
   mediaId: z.uuid().optional(),
-});
+}).refine(v=>!!v.articleId!==!!v.quizSlug,'Choose one article or quiz');
 const publishSchema = z.object({
   accountId: instagramId,
   containerId: instagramId,
@@ -104,6 +108,7 @@ export async function handleInstagram(req: Request, path: string[]) {
   try {
     if (req.method === 'GET' && path.length === 1) {
       if (path[0] === 'account') return result({account: token ? await accountFor(token) : null});
+      if (path[0] === 'quizzes') return result({items:quizSocialItems()});
       if (path[0] === 'articles') {
         const items = await database()`
           SELECT id,title,slug,COALESCE(data->>'description','') AS description,
@@ -123,10 +128,16 @@ export async function handleInstagram(req: Request, path: string[]) {
     const input: unknown = JSON.parse(raw);
 
     if (path[0] === 'prepare') {
-      const {articleId, accountId, caption, mediaId} = prepareSchema.parse(input);
+      const {articleId, quizSlug, quizDate, accountId, caption, mediaId} = prepareSchema.parse(input);
       const account = await accountFor(token);
       if (account.id !== accountId) throw new InstagramError('The connected Instagram account changed. Reload the composer.', 409);
-      const photo = await resolvePhoto(articleId, mediaId);
+      let photo:{url:string;alt:string|null};
+      if(quizSlug){
+        const quiz=quizSocialItem(quizSlug,quizDate);
+        if(!quiz||(quizSlug==='daily'&&quiz.date!==challengeDate()))throw new InstagramError('Choose a current quiz. Reload the composer for today’s challenge.',400);
+        if(mediaId){const [image]=await database()<{mime_type:string;alt:string}[]>`SELECT mime_type,alt FROM cms_media WHERE id=${mediaId}`;if(image?.mime_type!=='image/jpeg')throw new InstagramError('Choose a JPEG for the Instagram photo.',400);photo={url:absoluteUrl('/api/media/'+mediaId+'/'),alt:image.alt};}
+        else photo={url:absoluteUrl(quiz.cover),alt:quiz.title+' — play on The Cric Lens'};
+      }else photo=await resolvePhoto(articleId!,mediaId);
       const payload = {image_url: photo.url, caption, ...(photo.alt && {alt_text: photo.alt.slice(0, 250)})};
       const media = z.object({id: instagramId}).safeParse(await graph(token, `${account.id}/media`, payload));
       if (!media.success) throw new InstagramError('Instagram did not return a post to publish.', 502);

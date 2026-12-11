@@ -6,15 +6,17 @@ import {ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react'
 import {api} from './AdminShell';
 import {MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB} from '../../lib/cms/media-upload';
 
-type Article = {id: string; title: string; slug: string; description: string; cover: string};
+type Article = {id: string; title: string; slug: string; description: string; cover: string; kind?: 'quiz'; date?: string};
 type Account = {id: string; username: string};
 type Prepared = {containerId: string; proof: string; accountId: string; articleId: string; caption: string; image: string; attempted: boolean};
 
 const storageKey = 'cricket-lens-instagram-prepared';
-const initialCaption = (article?: Article) => article ? [article.title, article.description, 'Read the full article on The Cricket Lens.'].filter(Boolean).join('\n\n') : '';
+const initialCaption = (article?: Article) => article?.kind==='quiz' ? [article.title,article.description,'Play now — link in bio.','https://thecriclens.com/quizzes/'+article.slug+'/','#CricketQuiz #Cricket #TheCricLens'].join('\n\n') : article ? [article.title, article.description, 'Read the full article on The Cricket Lens.'].filter(Boolean).join('\n\n') : '';
 
 export default function InstagramComposer() {
-  const fromArticle = useSearchParams().get('article');
+  const params=useSearchParams();
+  const fromArticle = params.get('article');
+  const fromQuiz = params.get('quiz');
   const [articles, setArticles] = useState<Article[]>([]);
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [connectionError, setConnectionError] = useState('');
@@ -50,12 +52,14 @@ export default function InstagramComposer() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    api('instagram/articles').then(({items}: {items: Article[]}) => {
+    Promise.all([api('instagram/articles'),api('instagram/quizzes')]).then(([stories,quizzes])=>{
+      const items:Article[]=[...quizzes.items,...stories.items];
       if (!active) return;
       setArticles(items);
       let previous: Prepared | null = null;
       try { previous = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch {}
-      const initial = items.find(article => article.id === fromArticle);
+      const initial = items.find(article => article.id === (fromQuiz?'quiz:'+fromQuiz:fromArticle));
+      if(previous&&(fromQuiz||fromArticle)&&previous.articleId!==initial?.id)previous=null;
       setPrepared(previous);
       setArticleId(previous?.articleId || initial?.id || '');
       setCaption(previous?.caption || initialCaption(initial));
@@ -65,7 +69,7 @@ export default function InstagramComposer() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [fromArticle]);
+  }, [fromArticle,fromQuiz]);
 
   useEffect(() => {
     if (!file) {
@@ -120,7 +124,7 @@ export default function InstagramComposer() {
       mediaId = lastUpload.current.id;
       photo = lastUpload.current.url;
     }
-    const request = {articleId, accountId: account.id, caption: caption.trim(), mediaId};
+    const request = {...(selected.kind==='quiz'?{quizSlug:selected.slug,quizDate:selected.date}:{articleId}), accountId: account.id, caption: caption.trim(), mediaId};
     const {containerId, proof} = await api('instagram/prepare', {method: 'POST', body: JSON.stringify(request)});
     savePrepared({containerId, proof, accountId: account.id, articleId, caption: request.caption, image: photo, attempted: false});
   }
@@ -143,7 +147,7 @@ export default function InstagramComposer() {
 
   return <>
     <div className="admin-page-heading">
-      <div><h1>Instagram posts</h1><p>Create a photo post from a published article.</p></div>
+      <div><h1>Instagram posts</h1><p>Create a photo post from a published article or cricket quiz.</p></div>
     </div>
     {account ? (
       <p className="admin-alert success">Publishing to <a href={`https://www.instagram.com/${account.username}/`} target="_blank" rel="noreferrer">@{account.username}</a></p>
@@ -160,13 +164,13 @@ export default function InstagramComposer() {
     {published && <div className="admin-alert success" role="status">
       Published on Instagram. {postLink(published.permalink, account?.username)}
     </div>}
-    {loading ? <p className="admin-loading">Loading published articles…</p> : (
+    {loading ? <p className="admin-loading">Loading quizzes and published articles…</p> : (
       <div className="admin-instagram-grid">
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-compose-title">
           <div className="admin-panel-heading"><h2 id="instagram-compose-title">{prepared ? 'Review prepared post' : 'Compose post'}</h2></div>
           <div className="admin-fields admin-instagram-fields">
             <div className="admin-instagram-article">
-              <label htmlFor="instagram-article">Blog article</label>
+              <label htmlFor="instagram-article">Article or quiz</label>
               <div className="admin-instagram-article-row">
                 <select id="instagram-article" value={articleId} disabled={busy || !!prepared || !!published} onChange={event => {
                   const id = event.target.value;
@@ -175,10 +179,10 @@ export default function InstagramComposer() {
                   setFile(null);
                   setAlt('');
                 }}>
-                  <option value="">Choose a published article</option>
-                  {articles.map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+                  <option value="">Choose an article or quiz</option>
+                  {articles.map(article => <option key={article.id} value={article.id}>{article.kind==='quiz'?'Quiz: ':''}{article.title}</option>)}
                 </select>
-                {selected && <a className="admin-instagram-open" href={`/articles/${selected.slug}/`} target="_blank" rel="noreferrer" aria-label="Open article in a new tab" title="Open article"><ExternalLink size={16} aria-hidden="true"/></a>}
+                {selected && <a className="admin-instagram-open" href={`/${selected.kind==='quiz'?'quizzes':'articles'}/${selected.slug}/`} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
               </div>
             </div>
             <label>Caption
@@ -190,7 +194,7 @@ export default function InstagramComposer() {
               <label htmlFor="instagram-image" className="admin-instagram-drop">
                 <Upload size={17} aria-hidden="true"/>
                 <span><strong>{selected?.cover ? 'Replace cover image' : 'Upload a photo'}</strong>
-                  <small>{file?.name || (selected?.cover ? 'Using the article cover' : 'Choose an image for this post')}</small>
+                  <small>{file?.name || (selected?.cover ? 'Using the selected cover' : 'Choose an image for this post')}</small>
                 </span>
               </label>
               <small id="instagram-image-hint">JPEG up to {MAX_IMAGE_UPLOAD_MB} MB</small>
@@ -233,7 +237,7 @@ export default function InstagramComposer() {
               {image ? <img src={image} alt={file && alt.trim() ? alt : 'Post photo preview'} className="admin-instagram-photo" referrerPolicy="no-referrer"/> : (
                 <div className="admin-instagram-placeholder"><ImageIcon size={25} aria-hidden="true"/><span>Your post image will appear here</span></div>
               )}
-              <p className={caption ? 'admin-instagram-caption' : 'admin-instagram-caption empty'}>{caption || 'Choose an article to start your post.'}</p>
+              <p className={caption ? 'admin-instagram-caption' : 'admin-instagram-caption empty'}>{caption || 'Choose an article or quiz to start your post.'}</p>
             </div>
           </div>
         </section>
