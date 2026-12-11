@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {starterBank} from './quiz-starter-bank';
 import {database} from './cms/db';
 import {quizzes,challengeDate} from './quizzes';
 import type {Question,Quiz} from './quizzes';
@@ -14,11 +15,13 @@ const asQuiz=(r:CatalogRow):Quiz=>({slug:r.slug,title:r.title,topic:r.topic,diff
 const asDaily=(row:DailyRow):Playable=>({quiz:{slug:'daily',title:'Daily Cricket Challenge',topic:'Mixed cricket',difficulty:'Mixed',description:'A rotating selection of cricket questions. Beat the clock and compare your score.',questions:row.questions},period:row.day,durationSeconds:row.duration_seconds});
 export async function seedQuizCatalog(){
  const sql=database();await sql.begin(async tx=>{
+  const difficulties:Record<string,string[]>={"world-cup-history":["medium","easy","hard","easy","medium","hard","medium","medium","easy","hard"],"player-careers":["easy","easy","easy","medium","medium","medium","hard","hard","easy","medium"],"world-cup-2023-records":["medium","medium","easy","medium","easy","hard","medium","hard","easy","medium"]};
   for(const q of quizzes){
-   for(const item of q.questions)await tx`INSERT INTO quiz_bank(id,prompt,options,correct,category,difficulty,source,active) VALUES(${item.id},${item.prompt},${tx.json(item.options)},${item.correct},${q.topic},'mixed',${item.source},true) ON CONFLICT DO NOTHING`;
+   for(const [i,item] of q.questions.entries())await tx`INSERT INTO quiz_bank(id,prompt,options,correct,category,difficulty,source,active) VALUES(${item.id},${item.prompt},${tx.json(item.options)},${item.correct},${q.topic},${difficulties[q.slug]?.[i]||'mixed'},${item.source},true) ON CONFLICT DO NOTHING`;
    await tx`INSERT INTO quiz_catalog(slug,title,topic,difficulty,description,status,publish_at,duration_seconds,question_ids,snapshot)
     VALUES(${q.slug},${q.title},${q.topic},'mixed',${q.description},'published',now(),COALESCE((SELECT duration_seconds FROM quiz_config WHERE slug=${q.slug}),${QUIZ_DURATION_SECONDS}),${tx.json(q.questions.map(x=>x.id))},${tx.json(q.questions)}) ON CONFLICT(slug) DO NOTHING`;
   }
+  for(const q of starterBank)await tx`INSERT INTO quiz_bank(id,prompt,options,correct,category,difficulty,source,active) VALUES(${q.id},${q.prompt},${tx.json([...q.options])},${q.correct},${q.category},${q.difficulty},${q.source},false) ON CONFLICT DO NOTHING`;
  });
 }
 export async function listBank(){return database()<BankRow[]>`SELECT id,prompt,options,correct,category,difficulty,source,active,revision FROM quiz_bank ORDER BY category,prompt,id`}

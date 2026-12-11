@@ -8,7 +8,7 @@ type Question={id:string;prompt:string;options:string[]};
 type Result={score:number;total:number;answered:number;wrong:number;skipped:number;elapsedMs:number};
 async function request<T>(body:unknown):Promise<T>{const response=await fetch('/api/quizzes/practice/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(10000)});const data=await response.json();if(!response.ok)throw Error(data.error||'Quiz request failed');return data}
 export default function QuickPlayPlayer({settings}:{settings:PracticeSettings}){
- const [questions,setQuestions]=useState<Question[]>([]),[index,setIndex]=useState(0),[seconds,setSeconds]=useState(settings.time),[deadline,setDeadline]=useState(0),[result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [questions,setQuestions]=useState<Question[]>([]),[index,setIndex]=useState(0),[seconds,setSeconds]=useState<number>(settings.time),[deadline,setDeadline]=useState(0),[result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const token=useRef(''),cursor=useRef(0),answers=useRef<(number|null)[]>([]),deadlineRef=useRef(0),running=useRef(false);
  const heading=useRef<HTMLHeadingElement>(null);
  const sharePath='/quizzes/quick-play/?'+new URLSearchParams({category:settings.category,difficulty:settings.difficulty,count:String(settings.count),time:String(settings.time)});
