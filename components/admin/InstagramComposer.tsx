@@ -20,6 +20,10 @@ export default function InstagramComposer() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [connectionError, setConnectionError] = useState('');
+  const [configuration,setConfiguration]=useState<{configured:boolean;appId:boolean;appSecret:boolean;encryptionKey:boolean;redirectUri:string}|null>(null);
+  const [expiresAt,setExpiresAt]=useState<string|null>(null);
+  const [connectionSource,setConnectionSource]=useState('');
+  const connectionStatus=params.get('connection');
   const [articleId, setArticleId] = useState('');
   const [caption, setCaption] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -36,18 +40,12 @@ export default function InstagramComposer() {
   const selected = articles.find(article => article.id === articleId);
   const image = published?.image || prepared?.image || previewUrl || selected?.cover || '';
 
-  useEffect(() => {
-    let active = true;
-    api('instagram/account').then(({account}) => {
-      if (active) setAccount(account);
-    }).catch((error: Error) => {
-      if (active) {
-        setAccount(null);
-        setConnectionError(error.message);
-      }
-    });
-    return () => { active = false; };
-  }, []);
+  async function loadAccount(){
+    setConnectionError('');
+    try{const data=await api('instagram/account');setAccount(data.account);setExpiresAt(data.expiresAt||null);setConnectionSource(data.source||'')}
+    catch(error){setAccount(null);setConnectionError(error instanceof Error?error.message:'Unable to check Instagram')}
+  }
+  useEffect(()=>{void loadAccount();api('instagram/configuration').then(setConfiguration).catch(()=>setConfiguration(null))},[]);
 
   useEffect(() => {
     let active = true;
@@ -149,16 +147,21 @@ export default function InstagramComposer() {
     <div className="admin-page-heading">
       <div><h1>Instagram posts</h1><p>Create a photo post from a published article or cricket quiz.</p></div>
     </div>
-    {account ? (
-      <p className="admin-alert success">Publishing to <a href={`https://www.instagram.com/${account.username}/`} target="_blank" rel="noreferrer">@{account.username}</a></p>
-    ) : account === null ? (
-      <div className="admin-alert setup">
-        <div><strong>Connect your Instagram account</strong>
-          <p>{connectionError || 'Add the professional account’s publishing token as INSTAGRAM_ACCESS_TOKEN in Vercel and redeploy.'}</p>
-          <a href="https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login" target="_blank" rel="noreferrer">Meta setup guide</a>
+    {connectionStatus&&connectionStatus!=='connected'&&<p className="admin-alert error" role="alert">{connectionStatus==='state_invalid'?'The connection request expired. Start again from this page.':connectionStatus==='denied'?'Instagram authorization was cancelled or denied.':connectionStatus==='admin_required'?'Sign in to the admin panel and try connecting again.':'Instagram authorization failed. Verify the Instagram app credentials, redirect URL, tester access and publishing permissions.'}</p>}
+    <section className="admin-panel" style={{marginBottom:20}}>
+      <div className="admin-panel-heading"><h2><Instagram size={18}/> Instagram connection</h2><span className={'admin-status '+(account?'published':'archived')}>{account?'Connected':account===undefined?'Checking':'Not connected'}</span></div>
+      <div className="admin-fields">
+        {account&&<div><strong>Publishing to <a href={'https://www.instagram.com/'+account.username+'/'} target="_blank" rel="noreferrer">@{account.username}</a></strong><p className="admin-help">{expiresAt?'Token expires '+new Date(expiresAt).toLocaleDateString():connectionSource==='environment'?'Connected using the legacy Vercel token.':'Instagram professional account'}</p></div>}
+        {connectionError&&<p className="admin-alert error" role="alert">{connectionError}</p>}
+        {configuration&&!configuration.configured&&<div><p className="admin-help">One-time Meta app configuration required to enable direct Instagram Login. Set the missing server variables in Vercel and redeploy.</p><ul className="admin-setup-steps">{[['INSTAGRAM_APP_ID',configuration.appId],['INSTAGRAM_APP_SECRET',configuration.appSecret],['INSTAGRAM_TOKEN_ENCRYPTION_KEY',configuration.encryptionKey]].map(([name,ready])=><li key={String(name)}><code>{name}</code> — {ready?'Configured':'Missing'}</li>)}</ul><p className="admin-help">Register this exact redirect URL in the Instagram app settings: <code>{configuration.redirectUri}</code></p><a className="admin-inline-link" href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Open Meta app dashboard <ExternalLink size={13}/></a></div>}
+        <div className="admin-button-row">
+          <button type="button" className="admin-primary" disabled={busy||!configuration?.configured} onClick={()=>run(async()=>{const data=await api('instagram/connect/',{method:'POST'});window.location.assign(data.url)})}><Instagram size={16}/>{account?'Reconnect Instagram':'Connect Instagram account'}</button>
+          <button type="button" className="admin-secondary" disabled={busy} onClick={()=>run(async()=>{if(account){await api('instagram/test',{method:'POST'});setNotice('Instagram publishing access check passed.')}await loadAccount()})}>{account?'Test publishing access':'Check connection'}</button>
+          {account&&<button type="button" className="admin-secondary" disabled={busy} onClick={()=>{if(window.confirm('Disconnect this Instagram account from The Cricket Lens?'))void run(async()=>{await api('instagram/disconnect',{method:'POST'});await loadAccount();setNotice('Instagram account disconnected from this website.')})}}>Disconnect</button>}
         </div>
+        <p className="admin-help">Connect a Business or Creator account. Disconnecting here disables website publishing; revoke app access in Instagram separately if needed.</p>
       </div>
-    ) : <p role="status">Checking Instagram connection…</p>}
+    </section>
     {error && <p className="admin-alert error" role="alert">{error}</p>}
     {notice && <p className="admin-alert setup" role="status">{notice}</p>}
     {published && <div className="admin-alert success" role="status">

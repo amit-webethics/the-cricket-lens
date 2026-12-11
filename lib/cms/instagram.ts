@@ -4,6 +4,7 @@ import {absoluteUrl, SITE_URL} from '../seo';
 import {database} from './db';
 import {liveQuizSocialItem,liveQuizSocialItems} from '../quiz-social';
 import {challengeDate} from '../quizzes';
+import {connectionToken,disconnectInstagram,instagramEnvironmentStatus,instagramOAuthConfigured} from './instagram-connection';
 
 const graphUrl = 'https://graph.instagram.com/v27.0/';
 const instagramId = z.string().regex(/^\d{1,30}$/);
@@ -51,7 +52,7 @@ async function graph(token: string, path: string, params?: Record<string, string
   if (!response.ok) {
     const code = z.object({error: z.object({code: z.number()})}).safeParse(data);
     if (code.success && code.data.error.code === 190) {
-      throw new InstagramError('The Instagram token is invalid or expired. Replace it in Vercel.', 503);
+      throw new InstagramError('The Instagram token is invalid or expired. Reconnect the account or replace the legacy token in Vercel.', 503);
     }
     if (code.success && [10, 200].includes(code.data.error.code)) {
       throw new InstagramError('Meta denied access. Check that the Instagram token has publishing permission.', 503);
@@ -61,11 +62,13 @@ async function graph(token: string, path: string, params?: Record<string, string
   return data;
 }
 
-async function accountFor(token: string) {
+export async function accountFor(token: string) {
   const account = accountSchema.safeParse(await graph(token, 'me?fields=user_id,username'));
   if (!account.success) throw new InstagramError('Meta could not identify the connected Instagram account.', 502);
   return {id: account.data.user_id, username: account.data.username};
 }
+
+export async function checkPublishingAccess(token:string,id:string){await graph(token,id+'/content_publishing_limit?fields=quota_usage,config')}
 
 async function resolvePhoto(articleId: string, mediaId?: string) {
   const sql = database();
@@ -104,10 +107,10 @@ function containerProof(token: string, accountId: string, containerId: string) {
 const result = (data: unknown, status = 200) => ({data, status});
 
 export async function handleInstagram(req: Request, path: string[]) {
-  const token = process.env.INSTAGRAM_ACCESS_TOKEN?.trim();
   try {
     if (req.method === 'GET' && path.length === 1) {
-      if (path[0] === 'account') return result({account: token ? await accountFor(token) : null});
+      if (path[0] === 'configuration') return result({configured:instagramOAuthConfigured(),...instagramEnvironmentStatus()});
+      if (path[0] === 'account') {const connection=await connectionToken();return result({account:connection.token?await accountFor(connection.token):null,source:connection.source,expiresAt:connection.expiresAt});}
       if (path[0] === 'quizzes') return result({items:await liveQuizSocialItems()});
       if (path[0] === 'articles') {
         const items = await database()`
@@ -119,10 +122,13 @@ export async function handleInstagram(req: Request, path: string[]) {
         return result({items});
       }
     }
+    if(req.method==='POST'&&path.length===1&&path[0]==='disconnect'){await disconnectInstagram();return result({ok:true});}
+    if(req.method==='POST'&&path.length===1&&path[0]==='test'){const connection=await connectionToken();if(!connection.token)throw new InstagramError('Connect Instagram first.',400);const account=await accountFor(connection.token);await checkPublishingAccess(connection.token,account.id);return result({account,ok:true});}
     if (req.method !== 'POST' || path.length !== 1 || !['prepare', 'publish'].includes(path[0])) {
       return result({error: 'Instagram action not found.'}, 404);
     }
-    if (!token) return result({error: 'Connect the Instagram account in Vercel first.'}, 503);
+    const {token}=await connectionToken();
+    if (!token) return result({error: 'Connect your Instagram account first.'}, 503);
     const raw = await req.text();
     if (Buffer.byteLength(raw) > 16_384) return result({error: 'Instagram request is too large.'}, 413);
     const input: unknown = JSON.parse(raw);
