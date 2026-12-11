@@ -63,3 +63,121 @@
 .admin-sidebar-bottom{padding-top:16px;gap:12px}
 @media(max-height:720px){.admin-sidebar{padding-top:18px;padding-bottom:16px}.admin-sidebar>.admin-logo{padding-bottom:18px}.admin-logo small{margin-top:8px}.admin-sidebar>.admin-nav-label{margin-bottom:10px}.admin-sidebar-bottom{padding-top:12px;gap:8px}}
 @media(max-height:420px){.admin-sidebar>nav{flex:0 0 auto;overflow:visible}.admin-sidebar-bottom{margin-top:12px}}
+
+
+/* Editorial workspace refresh. Scoped to admin; public website styles are unchanged. */
+.admin-root{--admin-line:#dfe4eb;--admin-muted:#586477;--admin-space:clamp(16px,2vw,24px);font-size:14px;line-height:1.55;background:#f5f7fa}
+.admin-root .admin-main{padding-top:28px}
+.admin-root .admin-page-heading{margin-bottom:24px}
+.admin-root .admin-page-heading h1{font-size:clamp(26px,3vw,32px);font-weight:650;letter-spacing:-.8px;margin:0 0 7px}
+.admin-root .admin-page-heading p{font-size:13px}
+.admin-root .admin-sidebar nav a{font-size:13px;line-height:1.35;padding-block:11px}
+.admin-root .admin-top{font-size:13px}
+.admin-root .admin-account{font-size:12px}
+.admin-root .admin-panel{border-radius:11px;box-shadow:0 1px 3px #142a3308}
+.admin-root .admin-panel-heading{padding:16px var(--admin-space);min-height:58px}
+.admin-root .admin-panel-heading h2{font-size:15px;line-height:1.4;font-weight:650}
+.admin-root .admin-panel-heading>span{font-size:12px}
+.admin-root .admin-fields>label,.admin-root form label{font-size:13px;gap:7px;min-width:0}
+.admin-root input:not([type=checkbox]):not([type=file]):not([type=color]),.admin-root textarea,.admin-root select{font-size:14px;border-color:#d4dbe5;border-radius:7px;padding:10px 12px;line-height:1.5;min-width:0}
+.admin-root select{max-width:100%}
+.admin-root input:focus-visible,.admin-root textarea:focus-visible,.admin-root select:focus-visible,.admin-root button:focus-visible,.admin-root a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.admin-root .admin-primary,.admin-root .admin-secondary{font-size:12px!important;min-height:38px;padding:9px 13px;border-radius:7px}
+.admin-root .admin-button-row{align-items:center;gap:8px}
+.admin-root .admin-table{font-size:13px}
+.admin-root .admin-table th{font-size:11px;letter-spacing:.35px;color:#526075;background:#f3f5f8;white-space:nowrap}
+.admin-root .admin-table td,.admin-root .admin-table th{padding:13px 16px;vertical-align:middle}
+.admin-root .admin-table td{color:#46546a}
+.admin-root .admin-table tbody tr:hover{background:#f8fafc}
+.admin-root .admin-table td b{font-size:13px}
+.admin-root .admin-table td small{font-size:11px;margin-top:4px}
+.admin-root .admin-status{font-size:11px;border-radius:6px;padding:5px 9px}
+.admin-root .admin-status.scheduled{background:#fff3d8;color:#78520a}
+.admin-root .admin-alert{font-size:13px;overflow-wrap:anywhere}
+.admin-root .admin-help{font-size:12px;line-height:1.65}
+.admin-mobile-overlay{display:none}
+
+/* Quiz management: dedicated layout, field hierarchy and responsive controls. */
+.admin-quiz-page,.admin-quiz-manager,.admin-quiz-stack{display:grid;gap:20px;min-width:0}
+.admin-quiz-page>.admin-page-heading,.admin-quiz-page .admin-alert,.admin-quiz-manager .admin-alert{margin:0}
+.admin-quiz-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--admin-line);border-radius:10px;padding:7px}
+.admin-quiz-tabs button{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--admin-muted);padding:8px 14px;font-size:13px;font-weight:600;text-align:left}
+.admin-quiz-tabs button:hover{background:#f4f6f9;color:var(--brand-ink)}
+.admin-quiz-tabs button.active{background:var(--brand);color:var(--on-brand)}
+.admin-quiz-tabs button>span{background:#e9edf3;color:#475569;border-radius:5px;padding:1px 6px;font-size:11px;font-variant-numeric:tabular-nums}
+.admin-quiz-tabs button.active>span{background:#ffffff33;color:inherit}
+.admin-quiz-bank-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+.admin-quiz-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:var(--admin-space)}
+.admin-quiz-wide,.admin-quiz-form>.admin-button-row,.admin-quiz-form>.admin-quiz-selection{grid-column:1/-1}
+.admin-quiz-form>label>select{width:100%}
+.admin-quiz-form textarea{min-height:95px}
+.admin-quiz-form>.admin-button-row{padding-top:14px;border-top:1px solid var(--admin-line)}
+.admin-quiz-editor{scroll-margin-top:90px}
+.admin-quiz-panel-body{display:grid;gap:15px;padding:var(--admin-space);min-width:0}
+.admin-quiz-panel-body>p{margin:0}
+.admin-quiz-panel-body>.admin-primary,.admin-quiz-panel-body>.admin-secondary{justify-self:start}
+.admin-quiz-label{display:grid;gap:7px;font-size:13px;font-weight:600;min-width:0}
+.admin-quiz-narrow{max-width:300px}
+.admin-quiz-check{border:1px solid var(--admin-line);border-radius:8px;background:#f8fafc;padding:12px;align-items:center!important}
+.admin-root .admin-quiz-check span{font-size:13px!important;color:inherit!important}
+.admin-root .admin-quiz-check input{width:17px;height:17px;margin:0}
+.admin-quiz-file{border:1px dashed #b5bfce;border-radius:8px;background:#f8fafc;padding:13px}
+.admin-quiz-file input{max-width:100%;min-width:0;font-size:12px}
+.admin-quiz-file input::file-selector-button{border:1px solid var(--admin-line);border-radius:5px;background:white;color:inherit;font:inherit;padding:7px 9px;margin-right:8px;cursor:pointer}
+.admin-root textarea.admin-quiz-json{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.6;min-height:220px}
+.admin-quiz-toolbar{padding:16px var(--admin-space);border-bottom:1px solid var(--admin-line)}
+.admin-quiz-toolbar .admin-quiz-label{max-width:460px}
+.admin-quiz-search{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid #d4dbe5;border-radius:7px;background:#fff;padding-left:11px;color:var(--admin-muted)}
+.admin-root .admin-quiz-search input{border:0!important;outline:0!important;background:transparent;padding:9px 10px 9px 0}
+.admin-quiz-search:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.admin-quiz-search svg{flex-shrink:0}
+.admin-quiz-title-cell{font-weight:600;color:#232e40!important;min-width:200px;overflow-wrap:anywhere}
+.admin-quiz-title-cell small{font-weight:400}
+.admin-quiz-capitalize{text-transform:capitalize}
+.admin-quiz-row-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.admin-quiz-row-actions .admin-secondary{min-height:32px;padding:6px 10px}
+.admin-quiz-row-actions .admin-quiz-icon{width:32px;padding:0}
+.admin-quiz-page .admin-table{min-width:620px}
+.admin-quiz-page .admin-table td:last-child{min-width:150px}
+.admin-quiz-page .admin-table-wrap{scrollbar-width:thin}
+.admin-quiz-count{display:inline-flex;align-items:center;border-radius:6px;background:#edf1f5;padding:3px 9px;font-size:12px;font-weight:650;color:#46546a;white-space:nowrap}
+.admin-quiz-note,.admin-quiz-empty{padding:14px var(--admin-space);margin:0;color:var(--admin-muted);font-size:13px}
+.admin-quiz-form .admin-quiz-note{background:#f5f7fa;border-radius:7px;padding:12px}
+.admin-quiz-selection{display:grid;gap:14px;min-width:0;padding:16px;border:1px solid var(--admin-line);border-radius:9px;background:#f8fafc}
+.admin-quiz-selection-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.admin-quiz-selection-heading h3{font-size:14px;margin:0 0 4px}
+.admin-quiz-selection-heading p{font-size:12px;color:var(--admin-muted);margin:0}
+.admin-quiz-selected-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.admin-quiz-selected-list li,.admin-quiz-available-row{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--admin-line);border-radius:7px;padding:10px}
+.admin-quiz-number{flex:none;display:grid;place-items:center;border-radius:5px;background:#edf1f5;width:27px;height:27px;font-size:12px;font-weight:600}
+.admin-quiz-question-copy{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.admin-quiz-question-copy small{display:block;color:var(--admin-muted);font-size:11px;margin-top:3px;text-transform:capitalize}
+.admin-quiz-picker{display:grid;gap:10px;min-width:0}
+.admin-quiz-available{display:grid;gap:6px;max-height:320px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}
+.admin-quiz-available-row .admin-secondary{flex-shrink:0}
+.admin-quiz-selection .admin-quiz-empty{border:1px dashed #c7d0dd;border-radius:7px;background:#fff;text-align:center}
+.admin-quiz-selection .admin-help{margin:0}
+.admin-quiz-page .admin-panel-heading h2 .admin-quiz-count{margin-left:4px}
+@media(max-width:1150px){.admin-quiz-bank-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){
+ .admin-root .admin-main{padding:18px 12px 28px}
+ .admin-root .admin-top{padding-inline:12px;gap:8px;position:sticky;top:0;z-index:32}
+ .admin-root .admin-account{font-size:10px}
+ .admin-root .admin-mobile-menu{min-width:36px;min-height:36px}
+ .admin-root .admin-sidebar{width:min(280px,85vw);z-index:40}
+ .admin-mobile-overlay{display:block;position:fixed;inset:65px 0 0;z-index:35;background:#0f172a66;border:0}
+ .admin-root .admin-table th:nth-child(3),.admin-root .admin-table td:nth-child(3){display:table-cell}
+ .admin-root .admin-table td,.admin-root .admin-table th{padding:11px 12px}
+ .admin-root input:not([type=checkbox]):not([type=file]):not([type=color]),.admin-root textarea,.admin-root select{font-size:16px}
+ .admin-root .admin-list-toolbar{flex-wrap:wrap}
+ .admin-quiz-page,.admin-quiz-manager,.admin-quiz-stack,.admin-quiz-bank-grid{gap:14px}
+ .admin-quiz-tabs{display:grid;grid-template-columns:1fr;gap:3px}
+ .admin-quiz-tabs button{width:100%;min-height:42px}
+ .admin-quiz-tabs button>span{margin-left:auto}
+ .admin-quiz-form{grid-template-columns:minmax(0,1fr)}
+ .admin-quiz-selection{padding:11px}
+ .admin-quiz-selected-list li{flex-wrap:wrap}
+ .admin-quiz-selected-list .admin-quiz-row-actions{margin-left:37px}
+ .admin-quiz-page .admin-table{min-width:600px}
+ .admin-quiz-page .admin-primary,.admin-quiz-page .admin-secondary{min-height:40px}
+}
