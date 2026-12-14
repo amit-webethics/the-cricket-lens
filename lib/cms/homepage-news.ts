@@ -29,5 +29,5 @@ export async function saveHomepageNews(input:unknown){
 export async function publicHomepageNews(articles:readonly PublicArticle[]):Promise<HeadlineSlide[]>{
  const candidates=articleSlides(articles);
  if(!process.env.DATABASE_URL)return candidates.slice(0,5);
- try{return selectHomepageSlides(candidates,(await unstable_cache(async()=> (await readSettings())??null,['homepage-slider-v2'],{tags:['cms:homepage-news'],revalidate:300})())??undefined).slides}catch{return candidates.slice(0,5)}
+ try{return selectHomepageSlides(candidates,(await unstable_cache(async()=> (await readSettings())??null,['homepage-slider-v2'],{tags:['cms:homepage-news'],revalidate:86400})())??undefined).slides}catch{return candidates.slice(0,5)}
 }

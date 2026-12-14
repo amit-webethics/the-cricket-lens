@@ -2,7 +2,8 @@ name: Process Cricket Lens records queue
 on:
   workflow_dispatch:
   schedule:
-    - cron: '8,23,38,53 * * * *'
+    # One daily import window, after the 04:00 UTC Vercel seed/import job.
+    - cron: '15 4 * * *'
 permissions:
   contents: read
 concurrency:

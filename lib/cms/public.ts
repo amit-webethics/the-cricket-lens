@@ -9,7 +9,7 @@ import {articles as samples,Article} from '../articles';
 import type {ArticleGroupFields} from './article-groups';
 export type PublicArticle=Article&ArticleGroupFields&{id?:string;series?:string;scorecard?:string;author?:string;authorBio?:string;authorRole?:string;imageUrl?:string;imageAlt?:string;imageCredit?:string;gettyEmbed?:string;publishedAt?:string;createdAt?:string;updatedAt?:string;sources?:{label:string;url:string}[];correctionNote?:string;seoTitle?:string;seoDescription?:string;seoKeywords?:string;ogTitle?:string;ogDescription?:string;socialImage?:string;featured?:boolean;tags?:string[]};
 // Cache public-only rows across requests. Keep request APIs outside cached functions.
-const entries=(kind:Kind,summary=false)=>unstable_cache(async()=>summary&&(kind==='articles'||kind==='news')?listPublicSummaries(kind):listEntries(kind,true),['public-cms-v2',kind,summary?'summary':'full'],{tags:['cms:'+kind],revalidate:kind==='news'?300:kind==='articles'?900:86400})();
+const entries=(kind:Kind,summary=false)=>unstable_cache(async()=>summary&&(kind==='articles'||kind==='news')?listPublicSummaries(kind):listEntries(kind,true),['public-cms-v2',kind,summary?'summary':'full'],{tags:['cms:'+kind],revalidate:kind==='news'||kind==='articles'?21600:86400})();
 const entryBySlug=(kind:'articles'|'news',slug:string)=>unstable_cache(async()=>findPublishedEntry(kind,slug),['public-story-v2',kind,slug],{tags:['cms:'+kind],revalidate:86400})();
 function mapArticle(e:Entry,categories:Entry[],authors:Entry[]):PublicArticle{
  const d=e.data;const author=authors.find(a=>a.id===d.authorId);
