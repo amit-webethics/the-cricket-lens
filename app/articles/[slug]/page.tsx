@@ -12,11 +12,11 @@ import {articles} from '../../../lib/articles';
 import Art from '../../../components/Art';
 import GettyEmbed from '../../../components/GettyEmbed';
 import {parseGettyEmbed} from '../../../lib/cms/getty-embed';
-import {publicContent} from '../../../lib/cms/public';
+import {publicContent,publicArticle} from '../../../lib/cms/public';
 import {parseArticleTable} from '../../../lib/cms/article-table';
 
 export function generateStaticParams(){return articles.map(a=>({slug:a.slug}))}
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const {articles:published}=await publicContent();const item=published.find(a=>a.slug===slug);return item?storyMetadata(item,`/articles/${slug}/`,'article'):{title:'Story not found',robots:{index:false}};}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const item=await publicArticle(slug);return item?storyMetadata(item,`/articles/${slug}/`,'article'):{title:'Story not found',robots:{index:false}};}
 
 function ArticleBodyBlock({text,heading}:{text:string;heading:string}){
   const table=parseArticleTable(text);
@@ -35,7 +35,7 @@ function PhotoCredit({credit}:{credit?:string}){
 }
 
 export default async function Article({params}:{params:Promise<{slug:string}>}){
-  const {slug}=await params; const {articles:published}=await publicContent(); const a=published.find(a=>a.slug===slug); if(!a)notFound();
+  const {slug}=await params; const [{articles:published},a]=await Promise.all([publicContent('summary'),publicArticle(slug)]); if(!a)notFound();
   const date=a.publishedAt?new Date(a.publishedAt):null;
   const publishedDate=date?new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(date):'';
   const publishedTime=date?new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}).format(date):'';
