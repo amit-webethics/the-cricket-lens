@@ -1,3 +1,4 @@
+import {revalidateTag} from 'next/cache';
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB, MAX_IMAGE_UPLOAD_REQUEST_BYTES} from '../../../../lib/cms/media-upload';
@@ -120,4 +121,15 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
  if(req.method==='PUT'&&path[1]){z.uuid().parse(path[1]);const {revision,...data}=await req.json();return json({item:await saveEntry(kind,data,path[1],z.number().int().positive().parse(revision))});}
  return json({error:'Method not allowed'},405);
  }catch(e:any){if(e instanceof z.ZodError)return json({error:e.issues.map((i:any)=>`${i.path.join('.')}: ${i.message}`).join('\n')},400);if(e.message==='RATE_LIMIT')return json({error:'Too many attempts. Please try again in 15 minutes.'},429);if(e.code==='23505')return json({error:'This URL slug is already in use. Choose another.'},409);if(e.message==='EDIT_CONFLICT')return json({error:'Someone updated this entry. Reload before saving your changes.'},409);if(e.message?.startsWith('Choose ')||e.message?.startsWith('This entry')||e.message?.startsWith('The settings'))return json({error:e.message},400);console.error('CMS request failed',{code:e.code||e.name});return json({error:'Unable to complete this request. Check database configuration and migrations.'},503);}}
-export const GET=handle;export const POST=handle;export const PUT=handle;export const PATCH=handle;
+export const GET=handle;
+async function mutate(req:NextRequest,context:{params:Promise<{path:string[]}>}){
+ const response=await handle(req,context);
+ if(response.ok){
+  const {path}=await context.params;
+  if(kinds.includes(path[0] as Kind))revalidateTag('cms:'+path[0],{expire:0});
+  if(path[0]==='homepage-news')revalidateTag('cms:homepage-news',{expire:0});
+  if(['quiz-bank','quiz-catalog','quiz-config','quiz-daily'].includes(path[0]))revalidateTag('quiz:catalog',{expire:0});
+ }
+ return response;
+}
+export const POST=mutate;export const PUT=mutate;export const PATCH=mutate;

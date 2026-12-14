@@ -150,3 +150,14 @@ return {listEntries,saveEntry,existingArticleSlugs,articleImportMatches,importAr
 export async function publishDueEntries(){const sql=database();const rows=await sql`UPDATE cms_records SET status='published',data=jsonb_set(data,'{status}','\"published\"'::jsonb),revision=revision+1,updated_at=now(),published_at=now() WHERE kind IN ('articles','news') AND status='scheduled' AND (data->>'scheduledAt')::timestamptz <= now() RETURNING id,kind,slug,title`;return rows.map(r=>({id:r.id,kind:r.kind,slug:r.slug,title:r.title}));}
 export const listEntries=(kind:Kind,publicOnly=false)=>createContentStore(database()).listEntries(kind,publicOnly);
 export const saveEntry=(kind:Kind,input:unknown,id?:string,revision?:number)=>createContentStore(database()).saveEntry(kind,input,id,revision);
+
+// Public projections exclude large body fields on cards and archive pages.
+export async function listPublicSummaries(kind:'articles'|'news'):Promise<Entry[]>{
+ const sql=database();
+ const rows=await sql`SELECT id,kind,title,slug,status,(data - ARRAY['sourceContent','sections','newsSections','details','scorecard','sources','correctionNote']::text[]) AS data,revision,created_at,updated_at,published_at FROM cms_records WHERE kind=${kind} AND status='published' ORDER BY published_at DESC NULLS LAST,created_at DESC`;
+ return rows.map(map);
+}
+export async function findPublishedEntry(kind:'articles'|'news',slug:string):Promise<Entry|null>{
+ const [row]=await database()`SELECT id,kind,title,slug,status,(data - 'sourceContent') AS data,revision,created_at,updated_at,published_at FROM cms_records WHERE kind=${kind} AND slug=${slug} AND status='published' LIMIT 1`;
+ return row?map(row):null;
+}

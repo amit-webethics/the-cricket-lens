@@ -1,4 +1,5 @@
 import {database} from './db';
+import {unstable_cache} from 'next/cache';
 import {publicContent} from './public';
 import type {PublicArticle} from './public';
 import {articleSlides,selectHomepageSlides} from './homepage-slides';
@@ -11,7 +12,7 @@ async function readSettings(){
  return settings;
 }
 export async function homepageNewsAdmin(){
- const [content,settings]=await Promise.all([publicContent(),readSettings()]);
+ const [content,settings]=await Promise.all([publicContent('summary'),readSettings()]);
  const candidates=articleSlides(content.articles);
  const selection=selectHomepageSlides(candidates,settings);
  return {...selection,candidates,legacySelection:settings?.mode==='manual'&&!selection.storyIds.length};
@@ -28,5 +29,5 @@ export async function saveHomepageNews(input:unknown){
 export async function publicHomepageNews(articles:readonly PublicArticle[]):Promise<HeadlineSlide[]>{
  const candidates=articleSlides(articles);
  if(!process.env.DATABASE_URL)return candidates.slice(0,5);
- try{return selectHomepageSlides(candidates,await readSettings()).slides}catch{return candidates.slice(0,5)}
+ try{return selectHomepageSlides(candidates,(await unstable_cache(async()=> (await readSettings())??null,['homepage-slider-v2'],{tags:['cms:homepage-news'],revalidate:300})())??undefined).slides}catch{return candidates.slice(0,5)}
 }
