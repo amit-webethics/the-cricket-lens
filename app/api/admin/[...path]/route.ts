@@ -128,7 +128,7 @@ async function mutate(req:NextRequest,context:{params:Promise<{path:string[]}>})
   const {path}=await context.params;
   if(kinds.includes(path[0] as Kind))revalidateTag('cms:'+path[0],{expire:0});
   if(path[0]==='homepage-news')revalidateTag('cms:homepage-news',{expire:0});
-  if(['quiz-bank','quiz-catalog','quiz-config','quiz-daily'].includes(path[0]))revalidateTag('quiz:catalog',{expire:0});
+  if(path[0].startsWith('quiz-'))revalidateTag('quiz:catalog',{expire:0});
  }
  return response;
 }
