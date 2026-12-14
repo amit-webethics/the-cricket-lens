@@ -1,3 +1,4 @@
+import {unstable_cache} from 'next/cache';
 import {randomUUID} from 'node:crypto';
 import {starterBank} from './quiz-starter-bank';
 import {database} from './cms/db';
@@ -72,9 +73,10 @@ export async function saveCatalog(input:unknown){
   return {slug:q.slug};
  });
 }
-export async function publicQuizzes():Promise<Quiz[]>{
+const cachedPublicQuizzes=unstable_cache(async():Promise<Quiz[]>=>{
  const rows=await database()<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE status='published' AND publish_at<=now() AND snapshot IS NOT NULL ORDER BY publish_at DESC,slug`;return rows.map(asQuiz);
-}
+},['quiz-catalog-v2'],{tags:['quiz:catalog'],revalidate:3600});
+export async function publicQuizzes():Promise<Quiz[]>{return cachedPublicQuizzes();}
 export async function currentDaily(day=challengeDate()):Promise<Playable|null>{
  daySchema.parse(day);const sql=database();
  const [existing]=await sql<DailyRow[]>`SELECT day::text AS day,questions,duration_seconds,manual FROM quiz_daily WHERE day=${day}::date`;

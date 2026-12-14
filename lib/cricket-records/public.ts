@@ -1,7 +1,8 @@
+import {unstable_cache} from 'next/cache';
 import {database} from '../cms/db';
 import {datasetInput,type DatasetInput} from './contract';
 import type {PublicRecordsResult,PublicRecordData} from './view-contract';
-export async function readPublicRecords(input:DatasetInput):Promise<PublicRecordsResult>{
+async function queryPublicRecords(input:DatasetInput):Promise<PublicRecordsResult>{
  const x=datasetInput.parse(input);
  if(process.env.CRICKET_RECORDS_PUBLIC_ENABLED==='false')throw new Error('Records unavailable');
  // One indexed query per view. Only the exact selection returns its full leaderboard.
@@ -17,3 +18,6 @@ export async function readPublicRecords(input:DatasetInput):Promise<PublicRecord
  }:null;
  return {dataset,selections:rows.map(r=>({year:Number(r.record_year),team:Number(r.team_id),opponent:Number(r.opponent_id),rowCount:Number(r.row_count)}))};
 }
+
+const cachedPublicRecords=unstable_cache(queryPublicRecords,['public-records-v2'],{tags:['records:public'],revalidate:86400});
+export async function readPublicRecords(input:DatasetInput):Promise<PublicRecordsResult>{if(process.env.CRICKET_RECORDS_PUBLIC_ENABLED==='false')throw new Error('Records unavailable');return cachedPublicRecords(datasetInput.parse(input));}

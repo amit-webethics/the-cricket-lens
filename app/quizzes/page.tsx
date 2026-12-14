@@ -8,9 +8,9 @@ import {currentDaily} from '../../lib/quiz-catalog';
 import {practiceCategories} from '../../lib/quiz-practice';
 import QuickPlaySetup from '../../components/QuickPlaySetup';
 import {absoluteUrl} from '../../lib/seo';
-export const dynamic='force-dynamic';
+import {connection} from 'next/server';
 export const metadata:Metadata={title:'Free Cricket Quizzes',description:'Play free cricket knowledge quizzes about players, records and World Cups. Compete in a timed daily challenge.',alternates:{canonical:absoluteUrl('/quizzes/')}};
-export default async function Page(){const date=challengeDate();const daily=(await currentDaily(date))?.quiz;const categories=await practiceCategories();return <main id="main" className="lens-page lens-quiz-hub">
+export default async function Page(){await connection();const date=challengeDate();const daily=(await currentDaily(date))?.quiz;const categories=await practiceCategories();return <main id="main" className="lens-page lens-quiz-hub">
  <nav aria-label="Breadcrumb" className="lens-breadcrumb"><Link className="lens-link" href="/">Home</Link><span aria-hidden="true"> / </span><span aria-current="page">Cricket quizzes</span></nav>
  <header className="lens-quiz-hub-header"><div><span className="lens-quiz-entry-kicker"><Trophy size={18} aria-hidden="true"/> TEST YOUR CRICKET KNOWLEDGE</span><h1>Cricket Quizzes</h1><p className="lens-intro">From legendary players to historic World Cups and record-breaking performances. Play free quizzes, race against the clock and compete on the leaderboard.</p></div><Link className="lens-secondary" href="/quizzes/leaderboard/">View leaderboard <ArrowRight size={16}/></Link></header>
  <div className="lens-quiz-hub-feature">
