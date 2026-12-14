@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {parseRecordParams} from '../../../lib/cricket-records/view-contract';
 import {readPublicRecords} from '../../../lib/cricket-records/public';
 export const runtime='nodejs';
-export const dynamic='force-dynamic';
+
 const noStore={'Cache-Control':'no-store'};
 export async function GET(request:NextRequest){
  const parsed=parseRecordParams(request.nextUrl.searchParams);

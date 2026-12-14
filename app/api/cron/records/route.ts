@@ -1,3 +1,4 @@
+import {revalidateTag} from 'next/cache';
 import {NextRequest,NextResponse} from 'next/server';
 import {runRecordsQueue,seedRecordsQueue,queueStatus} from '../../../../lib/cricket-records/queue';
 import {recordBudget} from '../../../../lib/cricket-records/store';
@@ -27,7 +28,7 @@ export async function GET(request:NextRequest){
   // The existing daily Vercel cron expands the queue. Frequent triggers only seed
   // if it is empty; every worker reconciles already-saved datasets before claiming.
   if(!batch||Number(queue.total)===0)await seedRecordsQueue();
-  const result=await runRecordsQueue(batch?12:100,batch?90000:210000);
+  const result=await runRecordsQueue(batch?12:100,batch?90000:210000);revalidateTag('records:public','max');
   const [after]=await sql<{used:number}[]>`SELECT count(*)::int AS used FROM cricket_record_sync_attempts WHERE started_at>now()-interval '24 hours'`;
   return json({ok:true,...result,used:after.used,limit});
  }catch{console.error('Records cron failed');return json({error:'Records cron failed'},500);}

@@ -1,3 +1,4 @@
+import {revalidateTag} from 'next/cache';
 import {NextRequest,NextResponse} from 'next/server';
 import {isAdmin} from '../../../../lib/neon/server';
 import {sameOrigin} from '../../../../lib/cms/auth';
@@ -39,7 +40,7 @@ export async function POST(request:NextRequest){
    if(raw.action==='seed')return json(await seedRecordsQueue());
    if(raw.action==='pause')return json(await setQueuePaused(true));
    if(raw.action==='resume')return json(await setQueuePaused(false));
-   if(raw.action==='run')return json(await runRecordsQueue(8,42000));
+   if(raw.action==='run'){const result=await runRecordsQueue(8,42000);revalidateTag('records:public','max');return json(result);}
    if(raw.action==='enqueue'&&'input' in raw){
     const input=datasetInput.safeParse(raw.input);
     if(!input.success)return json({error:'Invalid record filters'},400);
@@ -52,7 +53,7 @@ export async function POST(request:NextRequest){
  if(!parsed.success)return json({error:'Invalid record filters'},400);
  try{
   const result=await syncRecordDataset(parsed.data,{missingOnly:!!raw&&typeof raw==='object'&&'missingOnly' in raw&&raw.missingOnly===true});
-  return json({...result,dataset:await readRecordDataset(parsed.data)});
+  revalidateTag('records:public','max');return json({...result,dataset:await readRecordDataset(parsed.data)});
  }catch(e){
   const message=e instanceof Error?e.message:'Synchronization failed';
   const safe=/^(Records import is disabled|Configure RAPIDAPI|Records API|This dataset|Provider returned|Provider row|Records synchronization failed)/.test(message);
