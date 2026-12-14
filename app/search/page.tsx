@@ -6,7 +6,7 @@ import {publicContent} from '../../lib/cms/public';
 export const metadata: Metadata = {title: 'Search stories and quizzes', robots: {index: false, follow: true}};
 
 export default async function Page() {
-  const {articles, news} = await publicContent();
+  const {articles, news} = await publicContent('summary');
   const stories = [
     ...articles.filter(article => !article.label).map(article => ({
       title: article.title,
