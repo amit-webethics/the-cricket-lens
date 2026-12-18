@@ -11,6 +11,7 @@
     "admin:password": "node scripts/hash-password.mjs",
     "build:review": "node scripts/build-review.mjs",
     "test:cms": "node --import tsx --test tests/cms.test.ts",
+    "test:legends": "node --import tsx --test tests/legends.test.ts tests/legends-db.test.ts",
     "db:import": "node --import tsx scripts/import-content.ts",
     "test:quizzes": "node --import tsx --test tests/quizzes.test.ts tests/quiz-ranking.test.ts tests/quiz-catalog-rules.test.ts tests/quiz-practice-rules.test.ts"
   },
