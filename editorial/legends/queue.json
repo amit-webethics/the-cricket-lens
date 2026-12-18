@@ -40,7 +40,7 @@
       "slug": "sourav-ganguly",
       "title": "Sourav Ganguly",
       "target": "editorial/legends/players/india/sourav-ganguly.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -48,7 +48,7 @@
       "slug": "ms-dhoni",
       "title": "MS Dhoni",
       "target": "editorial/legends/players/india/ms-dhoni.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -56,7 +56,7 @@
       "slug": "don-bradman",
       "title": "Sir Donald Bradman",
       "target": "editorial/legends/players/world/don-bradman.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",

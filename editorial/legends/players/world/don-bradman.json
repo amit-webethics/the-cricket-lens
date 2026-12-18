@@ -1,0 +1,294 @@
+{
+  "title": "Sir Donald Bradman: The Extraordinary Distance Beyond the Ordinary",
+  "slug": "don-bradman",
+  "status": "draft",
+  "verified": false,
+  "collection": "world",
+  "name": "Sir Donald Bradman",
+  "country": "Australia",
+  "era": "Before 1950",
+  "careerSpan": "1928–1948 (Tests); 1927–1949 (first-class)",
+  "role": "Right-handed batter and captain",
+  "gender": "men",
+  "subtitle": "The Australian who turned a bat, a lifetime of practice and an almost unfathomable average into cricket history",
+  "introduction": "The figure 99.94 has become inseparable from Don Bradman. Yet an average is not a biography. His story begins in a small New South Wales town, crosses the economic hardship of the Depression and the interruption of a world war, and ends with a captain whose final tour was completed without defeat. It is the story of an exceptional ability to score runs and the place that ability came to occupy in Australian life.",
+  "portrait": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Don_Bradman_1930.jpg/500px-Don_Bradman_1930.jpg",
+    "alt": "Black-and-white portrait of Don Bradman in 1930",
+    "caption": "Portrait attributed to News and Mail, 1930, State Library of South Australia collection B 7171; existing crop and rotation on Wikimedia Commons.",
+    "credit": "News and Mail; State Library of South Australia, Wikimedia Commons",
+    "rights": "CC BY 2.0 https://creativecommons.org/licenses/by/2.0/; https://commons.wikimedia.org/wiki/File:Don_Bradman_1930.jpg; existing crop/rotation by Commons contributor Materialscientist.",
+    "rightsConfirmed": true
+  },
+  "cover": null,
+  "featured": true,
+  "blocks": [
+    {
+      "type": "story",
+      "heading": "A backyard becomes a training ground",
+      "date": "1908–1927",
+      "body": [
+        "Donald George Bradman was born on 27 August 1908 in Cootamundra, New South Wales, and grew up in Bowral. Accounts of his childhood describe him practising with a golf ball and a cricket stump, repeatedly responding to an unpredictable rebound. The exercise demanded that he adjust to the returning ball rather than simply reproduce the same stroke.",
+        "The story is compelling because it points to a skill rather than a miracle. Cricket's intervals between deliveries conceal the speed at which a batter must recognise length, choose a stroke and make contact. Bradman's early practice became part of a larger development into a batter who could turn opportunities into extended innings."
+      ],
+      "sourceUrl": "https://australian.museum/publications/200-treasures/100-people/sir-donald-bradman/",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "milestone",
+      "heading": "A difficult debut and a remarkable response",
+      "date": "1927–1929",
+      "body": [
+        "After progressing into New South Wales cricket, Bradman made his Test debut against England in Brisbane in November 1928. He scored 18 and one in a heavy Australian defeat and was left out of the next playing XI. Returning at Melbourne for the third Test, he made 79 and 112.",
+        "His first international century was important precisely because the first Test had gone poorly. Greatness is frequently described as if it were obvious from an athlete's debut, but Bradman's early experience shows how misleading that assumption can be. His response rather than his initial scores was the more revealing indication of the career ahead."
+      ],
+      "sourceUrl": "https://www.nma.gov.au/defining-moments/resources/bradmans-first-century",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "moment",
+      "heading": "The extraordinary summer of 1930",
+      "date": "1930",
+      "body": [
+        "Bradman's first tour of England brought major scores in unfamiliar surroundings. He made 254 at Lord's and 334 at Headingley, the latter becoming his career-best Test score. Across the Test series he accumulated 974 runs, a landmark of men's Test batting.",
+        "For a touring team the importance of such innings is twofold. They add runs and consume time in a way that can leave the opposition's bowlers facing repeated spells. Bradman's scale of scoring meant Australia could think about imposing totals rather than simply surviving difficult periods."
+      ],
+      "sourceUrl": "https://www.slsa.sa.gov.au/bradmans-career",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "story",
+      "heading": "Bodyline and the limits of a sporting contest",
+      "date": "1932–1933",
+      "body": [
+        "England's tour of Australia in 1932–33 became controversial because its bowling strategy was devised in part to reduce Bradman's scoring. The fast leg-theory approach raised profound concerns about the conduct of the game and seemed to turn a sporting rivalry into a wider dispute between the two countries.",
+        "Bradman remained a substantial contributor for Australia, but the series was a reminder that a batter's success depends on the conditions of the contest. The episode mattered to cricket far beyond its scorecards, prompting debate about what tactics ought to be accepted in a game that depends on competition within agreed laws."
+      ],
+      "sourceUrl": "https://www.nma.gov.au/defining-moments/resources/bodyline",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "moment",
+      "heading": "Captaincy under pressure: recovering from two defeats",
+      "date": "1936–1937",
+      "body": [
+        "In Bradman's first Test series as captain, England won the opening two matches. At Melbourne in the third Test, a rain-affected surface prompted a change in Australia's batting order, and Bradman came in with five wickets down. His 270, with Jack Fingleton providing vital support, helped Australia recover the match.",
+        "Bradman followed with 212 in Adelaide and 169 in the last Test as Australia won all three remaining games to take the series 3–2. His leadership and batting had become intertwined: the captain needed his team's tactical decisions to succeed, and the batter needed to give those decisions a substantial return."
+      ],
+      "sourceUrl": "https://www.slsa.sa.gov.au/bradmans-biography",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "milestone",
+      "heading": "A career interrupted and renewed",
+      "date": "1939–1948",
+      "body": [
+        "The Second World War interrupted the international schedule. Bradman returned to Test cricket as captain in the post-war years, leading Australia against England and in India's first Test tour of Australia in 1947–48. During that season he recorded his hundredth first-class century in a match against the touring Indians.",
+        "The milestone belongs to first-class cricket, not just Tests. His complete first-class career ultimately reached 117 hundreds and included domestic and touring matches as well as internationals. Those totals demonstrate the depth of his scoring even outside the series best remembered by spectators."
+      ],
+      "sourceUrl": "https://www.slsa.sa.gov.au/bradmans-career",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "moment",
+      "heading": "The Invincibles and the last Test",
+      "date": "1948",
+      "body": [
+        "Bradman's final English tour produced an undefeated Australian touring team, remembered as the Invincibles. The five-Test Ashes series ended 4–0. One of its outstanding matches came at Headingley, where Australia reached 404 for three to win, with Bradman unbeaten on 173.",
+        "His final Test at the Oval had a very different ending. Four runs would have brought his career average to exactly 100; Eric Hollies dismissed him without scoring. That final duck gives the average its familiar decimal precision, but it should not overshadow the collective achievement of a touring side that included outstanding bowlers and other batters."
+      ],
+      "sourceUrl": "https://www.wisden.com/cricket-features/my-golden-summer-1948-the-class-of-australias-invincibles-and-the-famous-bradman-duck",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "milestone",
+      "heading": "The numbers in their proper context",
+      "date": "1927–1949",
+      "body": [
+        "Bradman made 6,996 runs in 52 Tests, with 29 centuries and an average of 99.94. The batting average divides his runs by dismissals, not by matches or all innings. His first-class figures were similarly imposing: 28,067 runs in 234 matches, with 117 hundreds and a highest score of 452 not out.",
+        "First-class cricket includes his Tests, so the two run totals should not be added. Nor did Bradman play ODI or T20 internationals, formats that did not exist during his career. Comparisons across eras must account for schedules, opposition, equipment and conditions, while acknowledging the extraordinary scale of his scoring within his own era."
+      ],
+      "sourceUrl": "https://cricketarchive.com/Archive/Players/0/492/492.html",
+      "layout": "full",
+      "images": []
+    },
+    {
+      "type": "legacy",
+      "heading": "From national sporting symbol to cricket administrator",
+      "date": "1949 onwards",
+      "body": [
+        "Bradman received a knighthood in 1949 and continued to contribute to cricket through selection and administration in South Australia and nationally. He wrote about the game and was appointed a Companion of the Order of Australia in 1979. He died in Adelaide in February 2001.",
+        "During the Depression his achievements had offered Australian audiences a reason for collective pride; after his playing days, his service continued through institutions that sustained the sport. The ICC recognized him in its original Hall of Fame class in 2009. Bradman's legacy invites not simply the question of whether another batter can reach his average, but also how an exceptional athlete becomes part of a country's cultural memory."
+      ],
+      "sourceUrl": "https://www.slsa.sa.gov.au/bradmans-career",
+      "layout": "full",
+      "images": [
+        {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Don_Bradman%27s_cricket_bats_at_the_State_Library_of_South_Australia%2C_Adelaide%2C_February_2023.jpg/960px-Don_Bradman%27s_cricket_bats_at_the_State_Library_of_South_Australia%2C_Adelaide%2C_February_2023.jpg",
+          "alt": "Don Bradman's bats displayed at the State Library of South Australia",
+          "caption": "Bradman cricket bats in the State Library of South Australia, Adelaide, photographed 1 February 2023; no specific innings is attributed to individual bats here.",
+          "credit": "No Swan So Fine, Wikimedia Commons",
+          "rights": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/; https://commons.wikimedia.org/wiki/File:Don_Bradman's_cricket_bats_at_the_State_Library_of_South_Australia,_Adelaide,_February_2023.jpg",
+          "rightsConfirmed": true
+        }
+      ]
+    }
+  ],
+  "statistics": [
+    {
+      "format": "Test",
+      "matches": 52,
+      "runs": 6996,
+      "highestScore": "334",
+      "battingAverage": 99.94,
+      "centuries": 29,
+      "fifties": 13,
+      "wickets": 2,
+      "bowlingAverage": 36,
+      "bestBowling": "1/8",
+      "fiveWicketHauls": 0,
+      "catches": 32,
+      "sourceUrl": "https://cricketarchive.com/Archive/Players/0/492/492.html"
+    },
+    {
+      "format": "First-class",
+      "matches": 234,
+      "runs": 28067,
+      "highestScore": "452*",
+      "battingAverage": 95.14,
+      "centuries": 117,
+      "fifties": 69,
+      "wickets": 36,
+      "bowlingAverage": 37.97,
+      "bestBowling": "3/35",
+      "fiveWicketHauls": 0,
+      "catches": 131,
+      "sourceUrl": "https://cricketarchive.com/Archive/Players/0/492/492.html"
+    }
+  ],
+  "achievements": [
+    {
+      "title": "First Test century",
+      "year": "1929",
+      "description": "Scored 112 against England at Melbourne after returning to the XI.",
+      "sourceUrl": "https://www.nma.gov.au/defining-moments/resources/bradmans-first-century"
+    },
+    {
+      "title": "974 runs in the Ashes",
+      "year": "1930",
+      "description": "Scored heavily across the five-Test series in England, including 334 at Headingley.",
+      "sourceUrl": "https://assets.cambridge.org/97805218/23845/excerpt/9780521823845_excerpt.pdf#page=6"
+    },
+    {
+      "title": "First-class career-best 452 not out",
+      "year": "1930",
+      "description": "Made against Queensland in Sheffield Shield cricket.",
+      "sourceUrl": "https://www.slsa.sa.gov.au/bradmans-career"
+    },
+    {
+      "title": "Ashes comeback as captain",
+      "year": "1936–1937",
+      "description": "Australia recovered from 0–2 to win the series 3–2.",
+      "sourceUrl": "https://www.wisden.com/series/australia-in-england-2023/cricket-news/the-bradman-surge-of-1936-37-the-story-of-the-only-test-comeback-from-0-2-down"
+    },
+    {
+      "title": "The Invincibles",
+      "year": "1948",
+      "description": "Captained an unbeaten tour of England with a 4–0 Test series win.",
+      "sourceUrl": "https://www.sportstats.com.au/zArchive/1940s/1948EA/1948EAcov.pdf#page=1"
+    },
+    {
+      "title": "Test average of 99.94",
+      "year": "1948",
+      "description": "Finished with 6,996 runs across 52 Tests.",
+      "sourceUrl": "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-donald-bradman?appview=true"
+    },
+    {
+      "title": "Knighthood",
+      "year": "1949",
+      "description": "Recognised for his services to cricket.",
+      "sourceUrl": "https://www.portrait.gov.au/people/donald-bradman-1908"
+    },
+    {
+      "title": "ICC Hall of Fame",
+      "year": "2009",
+      "description": "Inaugural class of inductees.",
+      "sourceUrl": "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-donald-bradman?appview=true"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ICC Hall of Fame",
+      "url": "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-donald-bradman?appview=true"
+    },
+    {
+      "label": "CricketArchive: complete career statistics",
+      "url": "https://cricketarchive.com/Archive/Players/0/492/492.html"
+    },
+    {
+      "label": "Mohandas Menon: career statistics cross-check",
+      "url": "https://imworld.rediff.com/cricket/2001/feb/26donsta.htm"
+    },
+    {
+      "label": "Australian Museum: biography",
+      "url": "https://australian.museum/publications/200-treasures/100-people/sir-donald-bradman/"
+    },
+    {
+      "label": "National Museum of Australia: first Test century",
+      "url": "https://www.nma.gov.au/defining-moments/resources/bradmans-first-century"
+    },
+    {
+      "label": "National Museum of Australia: Bodyline",
+      "url": "https://www.nma.gov.au/defining-moments/resources/bodyline"
+    },
+    {
+      "label": "State Library of South Australia: career",
+      "url": "https://www.slsa.sa.gov.au/bradmans-career"
+    },
+    {
+      "label": "State Library: detailed biography",
+      "url": "https://www.slsa.sa.gov.au/bradmans-biography"
+    },
+    {
+      "label": "Wisden: 1936–37 Ashes comeback",
+      "url": "https://www.wisden.com/series/australia-in-england-2023/cricket-news/the-bradman-surge-of-1936-37-the-story-of-the-only-test-comeback-from-0-2-down"
+    },
+    {
+      "label": "CricketWeb: third Test 1937 scorecard",
+      "url": "https://www.cricketweb.net/statsspider/test/257.php"
+    },
+    {
+      "label": "Wisden: 1948 Invincibles",
+      "url": "https://www.wisden.com/cricket-features/my-golden-summer-1948-the-class-of-australias-invincibles-and-the-famous-bradman-duck"
+    },
+    {
+      "label": "1948 Ashes results archive",
+      "url": "https://www.sportstats.com.au/zArchive/1940s/1948EA/1948EAcov.pdf#page=1"
+    },
+    {
+      "label": "National Portrait Gallery: career and knighthood",
+      "url": "https://www.portrait.gov.au/people/donald-bradman-1908"
+    },
+    {
+      "label": "Cambridge University Press: 1930 Ashes historical context",
+      "url": "https://assets.cambridge.org/97805218/23845/excerpt/9780521823845_excerpt.pdf#page=6"
+    },
+    {
+      "label": "Melbourne Cricket Club statistical supplement",
+      "url": "https://www.mcc.org.au/globalassets/global-media/files/mcc/club-heritage/library/2025-fact-sheets/2025-12-26_aust_v_england_all_grounds_statssupplement_day-1---tr.pdf#page=3"
+    }
+  ],
+  "seoTitle": "Don Bradman: The 99.94 Test Average | Cricket Legends",
+  "seoDescription": "Explore Sir Donald Bradman’s 1930 Ashes, Bodyline, remarkable Test statistics, Invincibles captaincy and lasting Australian cricket legacy.",
+  "reviewNotes": [
+    "Exact 1930 Headingley, 1937 Melbourne and 1948 Oval photographs not cleared. Portrait is a sourced and dated 1930 archive image; the bat display is contextual and no match association is claimed.",
+    "First-class totals include Tests; not additive. ODI and T20I did not exist during Bradman's career. Cambridge excerpt has a typo in Test run total (6,966); CricketArchive, ICC and museum agree on 6,996. Use Cambridge for the 1930 series aggregate only."
+  ]
+}
