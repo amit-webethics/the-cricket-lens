@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "batchLimit": 3,
+  "entries": [
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "kapil-dev",
+      "title": "Kapil Dev",
+      "target": "editorial/legends/players/india/kapil-dev.json",
+      "status": "draft-ready"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "sunil-gavaskar",
+      "title": "Sunil Gavaskar",
+      "target": "editorial/legends/players/india/sunil-gavaskar.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "sachin-tendulkar",
+      "title": "Sachin Tendulkar",
+      "target": "editorial/legends/players/india/sachin-tendulkar.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "rahul-dravid",
+      "title": "Rahul Dravid",
+      "target": "editorial/legends/players/india/rahul-dravid.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "sourav-ganguly",
+      "title": "Sourav Ganguly",
+      "target": "editorial/legends/players/india/sourav-ganguly.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "ms-dhoni",
+      "title": "MS Dhoni",
+      "target": "editorial/legends/players/india/ms-dhoni.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "don-bradman",
+      "title": "Sir Donald Bradman",
+      "target": "editorial/legends/players/world/don-bradman.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "viv-richards",
+      "title": "Sir Vivian Richards",
+      "target": "editorial/legends/players/world/viv-richards.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "shane-warne",
+      "title": "Shane Warne",
+      "target": "editorial/legends/players/world/shane-warne.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "brian-lara",
+      "title": "Brian Lara",
+      "target": "editorial/legends/players/world/brian-lara.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "wasim-akram",
+      "title": "Wasim Akram",
+      "target": "editorial/legends/players/world/wasim-akram.json",
+      "status": "queued"
+    },
+    {
+      "kind": "player",
+      "collection": "world",
+      "slug": "ab-de-villiers",
+      "title": "AB de Villiers",
+      "target": "editorial/legends/players/world/ab-de-villiers.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "desert-storm-1998",
+      "title": "The Desert Storm",
+      "target": "editorial/legends/moments/desert-storm-1998.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "six-sixes-2007",
+      "title": "Six Sixes",
+      "target": "editorial/legends/moments/six-sixes-2007.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "kolkata-miracle-2001",
+      "title": "The Kolkata Miracle",
+      "target": "editorial/legends/moments/kolkata-miracle-2001.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "ball-of-the-century-1993",
+      "title": "Ball of the Century",
+      "target": "editorial/legends/moments/ball-of-the-century-1993.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "india-world-cup-1983",
+      "title": "The Day India Believed",
+      "target": "editorial/legends/moments/india-world-cup-1983.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "pakistan-world-cup-1992",
+      "title": "Pakistan’s World Cup Triumph",
+      "target": "editorial/legends/moments/pakistan-world-cup-1992.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "ashes-2005",
+      "title": "The Ashes Reignited",
+      "target": "editorial/legends/moments/ashes-2005.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "india-world-cup-2011",
+      "title": "A Dream Realised",
+      "target": "editorial/legends/moments/india-world-cup-2011.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "womens-world-cup-final-2017",
+      "title": "A Final to Remember",
+      "target": "editorial/legends/moments/womens-world-cup-final-2017.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "world-cup-final-2019",
+      "title": "The Super Over Final",
+      "target": "editorial/legends/moments/world-cup-final-2019.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "kohli-melbourne-2022",
+      "title": "The Melbourne Masterclass",
+      "target": "editorial/legends/moments/kohli-melbourne-2022.json",
+      "status": "queued"
+    },
+    {
+      "kind": "moment",
+      "slug": "india-t20-world-cup-2024",
+      "title": "Glory in Barbados",
+      "target": "editorial/legends/moments/india-t20-world-cup-2024.json",
+      "status": "queued"
+    }
+  ]
+}
