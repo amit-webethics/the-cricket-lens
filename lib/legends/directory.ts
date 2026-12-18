@@ -1,20 +1,22 @@
 import type {Collection} from './schema';
 
-export type DirectoryPhoto={url:string;source:string;credit:string;license:'CC BY 2.0'|'CC BY 3.0'|'CC BY-SA 2.0'|'CC BY-SA 2.5'|'CC BY-SA 3.0'|'CC BY-SA 4.0'};
+export type DirectoryPhoto={url:string;source:string;credit:string;license:'CC0 1.0'|'CC BY 2.0'|'CC BY 3.0'|'CC BY-SA 2.0'|'CC BY-SA 2.5'|'CC BY-SA 3.0'|'CC BY-SA 4.0'};
 export type DirectoryPlayer={name:string;slug:string;collection:Collection;group:string;subtitle?:string;photo?:DirectoryPhoto};
 export type DirectoryGroup={name:string;slug:string;players:DirectoryPlayer[]};
 const photo=(url:string,file:string,credit:string,license:DirectoryPhoto['license']):DirectoryPhoto=>({url,source:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replace(/ /g,'_')),credit,license});
 const featuredPhotos:Record<string,DirectoryPhoto>={
   'kapil-dev':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/KAPIL_DEV.jpg/330px-KAPIL_DEV.jpg','KAPIL DEV.jpg','Shekhar kumar rajput','CC BY-SA 4.0'),
   'sunil-gavaskar':photo('https://upload.wikimedia.org/wikipedia/commons/f/fb/Sunil-Gavaskar.jpg','Sunil-Gavaskar.jpg','Bollywood Hungama','CC BY 3.0'),
-  'sachin-tendulkar':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Sachin_Tendulkar.jpg/330px-Sachin_Tendulkar.jpg','Sachin Tendulkar.jpg','Blnguyen','CC BY-SA 3.0'),
-  'rahul-dravid':photo('https://upload.wikimedia.org/wikipedia/commons/8/8f/RahulDravid.jpg','RahulDravid.jpg','Geetanjali Chitnis','CC BY-SA 2.0'),
-  'ms-dhoni':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/MS_Dhoni.jpg/330px-MS_Dhoni.jpg','MS Dhoni.jpg','Blnguyen','CC BY-SA 2.5'),
+  'sachin-tendulkar':photo('https://upload.wikimedia.org/wikipedia/commons/d/d7/Tendulkar_batting_against_Australia%2C_October_2010_%281%29%2C_cropped.jpg','Tendulkar batting against Australia, October 2010 (1), cropped.jpg','Pulkit Sinha; crop by Nev1','CC BY-SA 2.0'),
+  'rahul-dravid':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Dravid_cropped.jpg/960px-Dravid_cropped.jpg','Dravid cropped.jpg','Vikas','CC BY 2.0'),
+  'ms-dhoni':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Mahendra_Singh_Dhoni_batting.JPG/960px-Mahendra_Singh_Dhoni_batting.JPG','Mahendra Singh Dhoni batting.JPG','Dee03','CC BY-SA 3.0'),
+  'sourav-ganguly':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Sachin_in_action.jpg/960px-Sachin_in_action.jpg','Sachin in action.jpg','Privatemusings','CC BY-SA 4.0'),
+  'yuvraj-singh':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Yuvraj_Singh_batting.jpg/500px-Yuvraj_Singh_batting.jpg','Yuvraj Singh batting.jpg','Blnguyen','CC BY-SA 3.0'),
   'mithali-raj':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Mithali_Raj_Truro_2012.jpg/330px-Mithali_Raj_Truro_2012.jpg','Mithali Raj Truro 2012.jpg','Harrias','CC BY-SA 3.0'),
   'don-bradman':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Don_Bradman_1930.jpg/500px-Don_Bradman_1930.jpg','Don Bradman 1930.jpg','State Library of South Australia (News and Mail)','CC BY 2.0'),
   'viv-richards':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Viv_Richards.jpg/500px-Viv_Richards.jpg','Viv Richards.jpg','NAPARAZZI','CC BY-SA 2.0'),
-  'shane-warne':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Shane_Warne_(6260014886).jpg/500px-Shane_Warne_(6260014886).jpg','Shane Warne (6260014886).jpg','Eva Rinaldi','CC BY-SA 2.0'),
-  'brian-lara':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Brian_Lara_Portrait.jpg/250px-Brian_Lara_Portrait.jpg','Brian Lara Portrait.jpg','Goleo; crop/repair by Bigforrap','CC BY 2.0'),
+  'shane-warne':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Shane_Warne_MelbourneStars.jpg/960px-Shane_Warne_MelbourneStars.jpg','Shane Warne MelbourneStars.jpg','Mathew F','CC BY 2.0'),
+  'brian-lara':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/BrianLaraUkexpatCropped.jpg/960px-BrianLaraUkexpatCropped.jpg','BrianLaraUkexpatCropped.jpg','Ukexpat','CC BY-SA 3.0'),
   'wasim-akram':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Wasim_Akram_WWC.jpg/500px-Wasim_Akram_WWC.jpg','Wasim Akram WWC.jpg','paddynapper','CC BY-SA 2.0'),
   'ab-de-villiers':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/AB_de_villiers.jpg/250px-AB_de_villiers.jpg','AB de villiers.jpg','Deon Maritz','CC BY 2.0'),
 };
@@ -23,6 +25,7 @@ const taglines:Record<string,string>={
   'sunil-gavaskar':'Fearless in the age of fast bowling',
   'sachin-tendulkar':'The heartbeat of a billion dreams',
   'rahul-dravid':'The art of quiet determination',
+  'sourav-ganguly':'The captain who changed India’s mindset',
   'ms-dhoni':'A calm hand in the greatest moments',
   'mithali-raj':'A generation’s inspiration',
   'salim-durani':'The cricketer who played for the crowd',
@@ -63,8 +66,8 @@ function groups(collection:Collection,input:GroupInput[]):DirectoryGroup[]{
 }
 export const directoryGroups:Record<Collection,DirectoryGroup[]>={india:groups('india',india),world:groups('world',world)};
 export const allDirectoryPlayers=Object.values(directoryGroups).flatMap(groups=>groups.flatMap(group=>group.players));
-const featured:Record<Collection,string[]>={india:['kapil-dev','sunil-gavaskar','sachin-tendulkar','rahul-dravid','ms-dhoni','mithali-raj'],world:['don-bradman','viv-richards','shane-warne','brian-lara','wasim-akram','ab-de-villiers']};
+const featured:Record<Collection,string[]>={india:['kapil-dev','sunil-gavaskar','sachin-tendulkar','rahul-dravid','sourav-ganguly','ms-dhoni'],world:['don-bradman','viv-richards','shane-warne','brian-lara','wasim-akram','ab-de-villiers']};
 export function directoryFeatured(collection:Collection){return featured[collection].map(slug=>findDirectoryPlayer(collection,slug)).filter((player):player is DirectoryPlayer=>!!player);}
 export function findDirectoryPlayer(collection:Collection,slug:string){return allDirectoryPlayers.find(p=>p.collection===collection&&p.slug===slug);}
 export function directoryPath(player:Pick<DirectoryPlayer,'collection'|'slug'>){return '/legends/'+player.collection+'/'+player.slug+'/';}
-export function photoLicenseUrl(license:DirectoryPhoto['license']){const version=license.slice(-3),kind=license.includes('BY-SA')?'by-sa':'by';return 'https://creativecommons.org/licenses/'+kind+'/'+version+'/';}
+export function photoLicenseUrl(license:DirectoryPhoto['license']){if(license==='CC0 1.0')return 'https://creativecommons.org/publicdomain/zero/1.0/';const version=license.slice(-3),kind=license.includes('BY-SA')?'by-sa':'by';return 'https://creativecommons.org/licenses/'+kind+'/'+version+'/';}

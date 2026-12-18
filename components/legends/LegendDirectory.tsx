@@ -4,11 +4,12 @@ import {useState} from 'react';
 import {collections,type Collection} from '../../lib/legends/schema';
 import {directoryFeatured,directoryGroups,directoryPath,allDirectoryPlayers,type DirectoryGroup} from '../../lib/legends/directory';
 import LegendGalleryCard from './LegendGalleryCard';
+import MomentGallery from './MomentGallery';
 
 const collectionKeys=['india','world'] as const;
 const initialGroupSize=4;
 function CollectionNav({collection}:{collection?:Collection}){
-  return <nav aria-label="Legends collections" className="legend-collections"><Link href="/legends/" aria-current={!collection?'page':undefined}>All legends</Link>{collectionKeys.map(key=><Link key={key} href={'/legends/'+key+'/'} aria-current={collection===key?'page':undefined}>{collections[key].title}</Link>)}</nav>;
+  return <nav aria-label="Legends collections" className="legend-collections"><Link href="/legends/" aria-current={!collection?'page':undefined}>All legends</Link>{collectionKeys.map(key=><Link key={key} href={'/legends/'+key+'/'} aria-current={collection===key?'page':undefined}>{collections[key].title}</Link>)}<Link href="/legends/moments/" prefetch={false}>Iconic Moments</Link></nav>;
 }
 function Gallery({collection,overview=false}:{collection:Collection;overview?:boolean}){
   const players=directoryFeatured(collection);
@@ -57,6 +58,6 @@ export default function LegendDirectory({collection}:{collection?:Collection}){
       <span className="legend-directory-hero-count">{total} players · Stories in preparation</span>
     </header>
     <CollectionNav collection={collection}/>
-    {collection?<><Gallery collection={collection}/><PlayerDirectory collection={collection}/></>:collectionKeys.map(key=><Gallery key={key} collection={key} overview/>)}
+    {collection?<><Gallery collection={collection}/><PlayerDirectory collection={collection}/></>:<>{collectionKeys.map(key=><Gallery key={key} collection={key} overview/>)}<MomentGallery/></>}
   </main>;
 }

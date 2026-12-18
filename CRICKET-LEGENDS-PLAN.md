@@ -42,3 +42,8 @@ A permanent digital cricket museum for the men and women who shaped the game, dr
 - Every listed player has a Coming soon detail route, excluded from indexing and sitemap; no public CMS biography queries while this mode is enabled. The three collection landing pages are included in the sitemap.
 - Featured photographs use credited, scoped Creative Commons Wikimedia Commons thumbnail URLs with per-photo licence links and no Neon media lookup. Browser fallback is a monogram if loading fails; other players initially have text links. For a long-term rollout, mirror verified and compressed licensed images into static CDN assets if needed.
 - The admin and full profile components are retained. LEGENDS_PROFILES_LIVE=1 is a future deployment switch, to be enabled only when approved profiles and image clearance are ready. No new migration is needed for the directory; no gallery image files or census data are stored in Neon.
+
+## Iconic moments launch
+- `/legends/moments/`: browse historical matches and individual brilliance by team and type. Four featured moments on the Legends hub; two lazy-loaded cards on the home page.
+- `/legends/moments/{slug}/`: statically generated preview with a concise historical reference and Coming soon notice; noindex until the full editorial feature is reviewed.
+- Catalogue is a small TypeScript module with source links and explicitly captioned contextual images. No Neon tables, API calls, polling, new admin flow or stored media blobs. Use licensed photographs only; artwork for events without a cleared photograph. Replace contextual photographs with authenticated event photographs as rights become available.
