@@ -1,11 +1,12 @@
 import type {Collection} from './schema';
 
-export type DirectoryPhoto={url:string;source:string;credit:string;license:'CC0 1.0'|'CC BY 2.0'|'CC BY 3.0'|'CC BY-SA 2.0'|'CC BY-SA 2.5'|'CC BY-SA 3.0'|'CC BY-SA 4.0'};
+export type DirectoryPhoto={url:string;source:string;credit:string;license:'Permission confirmed by site owner'|'CC0 1.0'|'CC BY 2.0'|'CC BY 3.0'|'CC BY-SA 2.0'|'CC BY-SA 2.5'|'CC BY-SA 3.0'|'CC BY-SA 4.0'};
 export type DirectoryPlayer={name:string;slug:string;collection:Collection;group:string;subtitle?:string;photo?:DirectoryPhoto};
 export type DirectoryGroup={name:string;slug:string;players:DirectoryPlayer[]};
 const photo=(url:string,file:string,credit:string,license:DirectoryPhoto['license']):DirectoryPhoto=>({url,source:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replace(/ /g,'_')),credit,license});
 const featuredPhotos:Record<string,DirectoryPhoto>={
-  'kapil-dev':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/KAPIL_DEV.jpg/330px-KAPIL_DEV.jpg','KAPIL DEV.jpg','Shekhar kumar rajput','CC BY-SA 4.0'),
+  // Publication permission confirmed by the site owner; no Creative Commons licence is asserted.
+  'kapil-dev':{url:'https://images.ctfassets.net/5sz4rsjuw8ny/5lafV5yKvBR2P1C5iWBUNr/b3975223016c06ac1dd4e38fbe1e5ef7/kapildev.jpeg',source:'https://www.kapil.dev/',credit:'Photo source: kapil.dev',license:'Permission confirmed by site owner'},
   'sunil-gavaskar':photo('https://upload.wikimedia.org/wikipedia/commons/f/fb/Sunil-Gavaskar.jpg','Sunil-Gavaskar.jpg','Bollywood Hungama','CC BY 3.0'),
   'sachin-tendulkar':photo('https://upload.wikimedia.org/wikipedia/commons/d/d7/Tendulkar_batting_against_Australia%2C_October_2010_%281%29%2C_cropped.jpg','Tendulkar batting against Australia, October 2010 (1), cropped.jpg','Pulkit Sinha; crop by Nev1','CC BY-SA 2.0'),
   'rahul-dravid':photo('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Dravid_cropped.jpg/960px-Dravid_cropped.jpg','Dravid cropped.jpg','Vikas','CC BY 2.0'),
@@ -70,4 +71,4 @@ const featured:Record<Collection,string[]>={india:['kapil-dev','sunil-gavaskar',
 export function directoryFeatured(collection:Collection){return featured[collection].map(slug=>findDirectoryPlayer(collection,slug)).filter((player):player is DirectoryPlayer=>!!player);}
 export function findDirectoryPlayer(collection:Collection,slug:string){return allDirectoryPlayers.find(p=>p.collection===collection&&p.slug===slug);}
 export function directoryPath(player:Pick<DirectoryPlayer,'collection'|'slug'>){return '/legends/'+player.collection+'/'+player.slug+'/';}
-export function photoLicenseUrl(license:DirectoryPhoto['license']){if(license==='CC0 1.0')return 'https://creativecommons.org/publicdomain/zero/1.0/';const version=license.slice(-3),kind=license.includes('BY-SA')?'by-sa':'by';return 'https://creativecommons.org/licenses/'+kind+'/'+version+'/';}
+export function photoLicenseUrl(license:DirectoryPhoto['license']){if(license==='Permission confirmed by site owner')return undefined;if(license==='CC0 1.0')return 'https://creativecommons.org/publicdomain/zero/1.0/';const version=license.slice(-3),kind=license.includes('BY-SA')?'by-sa':'by';return 'https://creativecommons.org/licenses/'+kind+'/'+version+'/';}
