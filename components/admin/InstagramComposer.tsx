@@ -2,240 +2,269 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import {ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react';
+import {Copy, Download, ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react';
 import {api} from './AdminShell';
-import {MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB} from '../../lib/cms/media-upload';
 
 type Article = {id: string; title: string; slug: string; description: string; cover: string; kind?: 'quiz'; date?: string};
-type Account = {id: string; username: string};
-type Prepared = {containerId: string; proof: string; accountId: string; articleId: string; caption: string; image: string; attempted: boolean};
+type PhotoSource = string | File;
+type Photo = {source: PhotoSource; url: string; width: number; height: number};
+const maxBytes = 20 * 1024 * 1024;
+const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-const storageKey = 'cricket-lens-instagram-prepared';
-const initialCaption = (article?: Article) => article?.kind==='quiz' ? [article.title,article.description,'Play now — link in bio.','https://thecriclens.com/quizzes/'+article.slug+'/','#CricketQuiz #Cricket #TheCricLens'].join('\n\n') : article ? [article.title, article.description, 'Read the full article on The Cricket Lens.'].filter(Boolean).join('\n\n') : '';
+function contentUrl(article: Article) {
+  return `/${article.kind === 'quiz' ? 'quizzes' : 'articles'}/${encodeURIComponent(article.slug)}/`;
+}
+
+function initialCaption(article?: Article) {
+  if (!article) return '';
+  return [article.title, article.description,
+    article.kind === 'quiz' ? 'Play now — link in bio.' : 'Read the full article on The Cricket Lens.',
+    'https://thecriclens.com' + contentUrl(article),
+    article.kind === 'quiz' ? '#CricketQuiz #Cricket #TheCricLens' : '#Cricket #TheCricLens',
+  ].filter(Boolean).join('\n\n').slice(0, 2200);
+}
+
+// Images are decoded locally, and non-JPEG covers are converted to a
+// downloadable JPEG. No image is uploaded or written to the media library.
+async function preparePhoto(blob: Blob) {
+  if (!blob.size || blob.size > maxBytes || !allowedImages.includes(blob.type)) {
+    throw new Error('Choose a JPEG, PNG or WebP image up to 20 MB.');
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
+    // Preserve the generated full-resolution 1080 × 1350 quiz image.
+    if (blob.type === 'image/jpeg') return {blob, width, height};
+    const scale = Math.min(1, 1920 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Unable to prepare this image.');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(value => value ? resolve(value) : reject(new Error('Unable to prepare this image.')), 'image/jpeg', 0.92);
+    });
+    return {blob: jpeg, width: canvas.width, height: canvas.height};
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export default function InstagramComposer() {
-  const params=useSearchParams();
+  const params = useSearchParams();
   const fromArticle = params.get('article');
   const fromQuiz = params.get('quiz');
   const [articles, setArticles] = useState<Article[]>([]);
-  const [account, setAccount] = useState<Account | null | undefined>(undefined);
-  const [connectionError, setConnectionError] = useState('');
   const [articleId, setArticleId] = useState('');
   const [caption, setCaption] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [alt, setAlt] = useState('');
-  const [prepared, setPrepared] = useState<Prepared | null>(null);
-  const [published, setPublished] = useState<{permalink?: string; image: string} | null>(null);
-  const [busy, setBusy] = useState(false);
-  const operation = useRef(false);
-  const lastUpload = useRef<{file: File; alt: string; id: string; url: string} | null>(null);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [imageError, setImageError] = useState<{source: PhotoSource; message: string} | null>(null);
   const [error, setError] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const captionInput = useRef<HTMLTextAreaElement>(null);
   const selected = articles.find(article => article.id === articleId);
-  const image = published?.image || prepared?.image || previewUrl || selected?.cover || '';
-
-  useEffect(() => {
-    let active = true;
-    api('instagram/account').then(({account}) => {
-      if (active) setAccount(account);
-    }).catch((error: Error) => {
-      if (active) {
-        setAccount(null);
-        setConnectionError(error.message);
-      }
-    });
-    return () => { active = false; };
-  }, []);
+  const source = file || selected?.cover || '';
+  const readyPhoto = photo && photo.source === source ? photo : null;
+  const failedImage = imageError?.source === source ? imageError.message : '';
+  const preparingImage = !!source && !readyPhoto && !failedImage;
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([api('instagram/articles'),api('instagram/quizzes')]).then(([stories,quizzes])=>{
-      const items:Article[]=[...quizzes.items,...stories.items];
+    setError('');
+    Promise.allSettled([api('instagram/quizzes'), api('instagram/articles')]).then(([quizzes, stories]) => {
       if (!active) return;
+      const items: Article[] = [
+        ...(quizzes.status === 'fulfilled' ? quizzes.value.items : []),
+        ...(stories.status === 'fulfilled' ? stories.value.items : []),
+      ];
       setArticles(items);
-      let previous: Prepared | null = null;
-      try { previous = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch {}
-      const initial = items.find(article => article.id === (fromQuiz?'quiz:'+fromQuiz:fromArticle));
-      // Preserve a prepared container until it is published or explicitly discarded.
-      setPrepared(previous);
-      setArticleId(previous?.articleId || initial?.id || '');
-      setCaption(previous?.caption || initialCaption(initial));
-    }).catch((error: Error) => {
-      if (active) setError(error.message);
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+      const requested = fromQuiz ? 'quiz:' + fromQuiz : fromArticle;
+      const initial = requested
+        ? items.find(article => article.id === requested)
+        : items.find(article => article.id === 'quiz:daily') || items.find(article => article.kind === 'quiz');
+      setArticleId(initial?.id || '');
+      setCaption(initialCaption(initial));
+      setFile(null);
+      setUploadError('');
+      setNotice('');
+      if (quizzes.status === 'rejected' && stories.status === 'rejected') {
+        setError('Unable to load quizzes and articles. Reload this page to try again.');
+      } else if (quizzes.status === 'rejected') {
+        setError('Unable to load quizzes. You can still create article posts.');
+      } else if (stories.status === 'rejected') {
+        setError('Unable to load articles. You can still create quiz posts.');
+      } else if (requested && !initial) {
+        setError('This item is not available for sharing. Choose another published article or quiz.');
+      }
+    }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [fromArticle,fromQuiz]);
+  }, [fromArticle, fromQuiz]);
 
   useEffect(() => {
-    if (!file) {
-      setPreviewUrl('');
+    setPhoto(null);
+    setImageError(null);
+    if (!source) return;
+    let active = true;
+    let previewUrl = '';
+    const controller = new AbortController();
+    async function prepare() {
+      try {
+        let blob: Blob;
+        if (typeof source === 'string') {
+          const response = await fetch(source, {signal: controller.signal, referrerPolicy: 'no-referrer'});
+          if (!response.ok) throw new Error('Image is unavailable.');
+          blob = await response.blob();
+        } else {
+          blob = source;
+        }
+        if (!active) return;
+        const prepared = await preparePhoto(blob);
+        if (!active) return;
+        previewUrl = URL.createObjectURL(prepared.blob);
+        setPhoto({source, url: previewUrl, width: prepared.width, height: prepared.height});
+      } catch {
+        if (active) setImageError({source, message: typeof source === 'string'
+          ? 'This cover could not be downloaded. Choose a replacement image from your computer.'
+          : 'Unable to read this image. Please choose another JPEG, PNG or WebP.'});
+      }
+    }
+    void prepare();
+    return () => {
+      active = false;
+      controller.abort();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [source]);
+
+  function chooseArticle(id: string) {
+    setArticleId(id);
+    setCaption(initialCaption(articles.find(article => article.id === id)));
+    setFile(null);
+    setUploadError('');
+    setNotice('');
+    if (fileInput.current) fileInput.current.value = '';
+  }
+
+  function chooseImage(value?: File) {
+    if (!value) return;
+    setNotice('');
+    if (!value.size || value.size > maxBytes || !allowedImages.includes(value.type)) {
+      setUploadError('Choose a JPEG, PNG or WebP image up to 20 MB.');
+      if (fileInput.current) fileInput.current.value = '';
       return;
     }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  function savePrepared(value: Prepared | null) {
-    setPrepared(value);
-    try {
-      if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
-      else sessionStorage.removeItem(storageKey);
-    } catch {}
+    setUploadError('');
+    setFile(value);
   }
 
-  async function run(action: () => Promise<void>) {
-    if (operation.current) return;
-    operation.current = true;
-    setBusy(true);
-    setError('');
+  function resetImage() {
+    setFile(null);
+    setUploadError('');
+    setNotice('');
+    if (fileInput.current) fileInput.current.value = '';
+  }
+
+  async function copyCaption() {
     setNotice('');
     try {
-      await action();
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unable to complete this Instagram request.');
-    } finally {
-      operation.current = false;
-      setBusy(false);
+      await navigator.clipboard.writeText(caption);
+      setNotice('Caption copied. Paste it when you create your Instagram post.');
+    } catch {
+      captionInput.current?.focus();
+      captionInput.current?.select();
+      setNotice('Caption selected. Press Ctrl+C or Cmd+C to copy it.');
     }
   }
 
-  async function prepare() {
-    if (!account || !selected || !image || !caption.trim()) return;
-    let mediaId: string | undefined;
-    let photo = selected.cover;
-    if (file) {
-      const description = alt.trim();
-      if ((file.type && file.type !== 'image/jpeg') || !file.size || file.size > MAX_IMAGE_UPLOAD_BYTES || !description) {
-        throw new Error(`Choose a JPEG up to ${MAX_IMAGE_UPLOAD_MB} MB and provide alternative text.`);
-      }
-      if (lastUpload.current?.file !== file || lastUpload.current.alt !== description) {
-        const upload = new FormData();
-        upload.set('file', file.type ? file : new File([file], file.name, {type: 'image/jpeg'}));
-        upload.set('alt', description);
-        const media = await api('media', {method: 'POST', body: upload});
-        lastUpload.current = {file, alt: description, id: media.id, url: media.url};
-      }
-      mediaId = lastUpload.current.id;
-      photo = lastUpload.current.url;
-    }
-    const request = {...(selected.kind==='quiz'?{quizSlug:selected.slug,quizDate:selected.date}:{articleId}), accountId: account.id, caption: caption.trim(), mediaId};
-    const {containerId, proof} = await api('instagram/prepare', {method: 'POST', body: JSON.stringify(request)});
-    savePrepared({containerId, proof, accountId: account.id, articleId, caption: request.caption, image: photo, attempted: false});
-  }
-
-  async function publish() {
-    if (!prepared || prepared.accountId !== account?.id) return;
-    const {containerId, accountId, proof} = prepared;
-    savePrepared({...prepared, attempted: true});
-    const post = await api('instagram/publish', {method: 'POST', body: JSON.stringify({containerId, accountId, proof})});
-    if (post.status === 'PUBLISHED') {
-      setPublished({permalink: post.permalink, image: prepared.image});
-      savePrepared(null);
-    } else if (post.status === 'IN_PROGRESS') {
-      setNotice('Instagram is still preparing the image. Check this post again in about a minute.');
-    } else {
-      savePrepared({...prepared, attempted: false});
-      setError(post.status === 'EXPIRED' ? 'This prepared post expired. Edit and prepare it again.' : 'Instagram could not process this photo. Edit the post and try a different JPEG.');
-    }
+  function downloadImage() {
+    if (!readyPhoto || !selected) return;
+    const link = document.createElement('a');
+    link.href = readyPhoto.url;
+    link.download = `thecriclens-${selected.slug}${selected.date ? '-' + selected.date : ''}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   return <>
     <div className="admin-page-heading">
-      <div><h1>Instagram posts</h1><p>Create a photo post from a published article or cricket quiz.</p></div>
+      <div><h1>Instagram posts</h1><p>Create a post, download the image and copy the caption to share on Instagram yourself.</p></div>
     </div>
-    {account ? (
-      <p className="admin-alert success">Publishing to <a href={`https://www.instagram.com/${account.username}/`} target="_blank" rel="noreferrer">@{account.username}</a></p>
-    ) : account === null ? (
-      <div className="admin-alert setup">
-        <div><strong>Connect your Instagram account</strong>
-          <p>{connectionError || 'Add the professional account’s publishing token as INSTAGRAM_ACCESS_TOKEN in Vercel and redeploy.'}</p>
-          <a href="https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login" target="_blank" rel="noreferrer">Meta setup guide</a>
-        </div>
-      </div>
-    ) : <p role="status">Checking Instagram connection…</p>}
     {error && <p className="admin-alert error" role="alert">{error}</p>}
-    {notice && <p className="admin-alert setup" role="status">{notice}</p>}
-    {published && <div className="admin-alert success" role="status">
-      Published on Instagram. {postLink(published.permalink, account?.username)}
-    </div>}
     {loading ? <p className="admin-loading">Loading quizzes and published articles…</p> : (
       <div className="admin-instagram-grid">
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-compose-title">
-          <div className="admin-panel-heading"><h2 id="instagram-compose-title">{prepared ? 'Review prepared post' : 'Compose post'}</h2></div>
+          <div className="admin-panel-heading"><h2 id="instagram-compose-title">Create post</h2></div>
           <div className="admin-fields admin-instagram-fields">
             <div className="admin-instagram-article">
               <label htmlFor="instagram-article">Article or quiz</label>
               <div className="admin-instagram-article-row">
-                <select id="instagram-article" value={articleId} disabled={busy || !!prepared || !!published} onChange={event => {
-                  const id = event.target.value;
-                  setArticleId(id);
-                  setCaption(initialCaption(articles.find(article => article.id === id)));
-                  setFile(null);
-                  setAlt('');
-                }}>
+                <select id="instagram-article" value={articleId} onChange={event => chooseArticle(event.target.value)}>
                   <option value="">Choose an article or quiz</option>
-                  {articles.map(article => <option key={article.id} value={article.id}>{article.kind==='quiz'?'Quiz: ':''}{article.title}</option>)}
+                  <optgroup label="Cricket quizzes">
+                    {articles.filter(article => article.kind === 'quiz').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+                  </optgroup>
+                  <optgroup label="Published articles">
+                    {articles.filter(article => article.kind !== 'quiz').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+                  </optgroup>
                 </select>
-                {selected && <a className="admin-instagram-open" href={`/${selected.kind==='quiz'?'quizzes':'articles'}/${selected.slug}/`} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
+                {selected && <a className="admin-instagram-open" href={contentUrl(selected)} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
               </div>
             </div>
             <label>Caption
-              <textarea value={caption} onChange={event => setCaption(event.target.value)} rows={7} maxLength={2200} readOnly={!!prepared || !!published || busy} aria-describedby="instagram-character-count"/>
+              <textarea ref={captionInput} value={caption} onChange={event => {setCaption(event.target.value); setNotice('');}} rows={8} maxLength={2200} disabled={!selected} aria-describedby="instagram-character-count"/>
               <small id="instagram-character-count" className="admin-instagram-count">{caption.length} / 2,200 characters</small>
             </label>
-            {!prepared && !published && <div className="admin-instagram-upload">
-              <input key={articleId} className="sr-only" id="instagram-image" type="file" accept="image/jpeg,.jpg,.jpeg" disabled={busy || !selected} aria-describedby="instagram-image-hint" onChange={event => setFile(event.target.files?.[0] || null)}/>
+            <div className="admin-instagram-upload">
+              <input ref={fileInput} className="sr-only" id="instagram-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={!selected} aria-describedby="instagram-image-hint" onChange={event => chooseImage(event.target.files?.[0])}/>
               <label htmlFor="instagram-image" className="admin-instagram-drop">
                 <Upload size={17} aria-hidden="true"/>
-                <span><strong>{selected?.cover ? 'Replace cover image' : 'Upload a photo'}</strong>
-                  <small>{file?.name || (selected?.cover ? 'Using the selected cover' : 'Choose an image for this post')}</small>
+                <span><strong>{selected?.cover ? 'Use your own image (optional)' : 'Choose a post image'}</strong>
+                  <small>{file?.name || (selected?.kind === 'quiz' ? 'Using the generated quiz graphic' : selected?.cover ? 'Using the selected article cover' : 'JPEG, PNG or WebP')}</small>
                 </span>
               </label>
-              <small id="instagram-image-hint">JPEG up to {MAX_IMAGE_UPLOAD_MB} MB</small>
-            </div>}
-            {file && !prepared && !published && <label>Alternative text
-              <input maxLength={250} value={alt} onChange={event => setAlt(event.target.value)} disabled={busy}/>
-            </label>}
-            <div className="admin-button-row">
-              {published ? (
-                <button type="button" className="admin-secondary" onClick={() => {setPublished(null);setFile(null);setAlt('');}}>Create another post</button>
-              ) : prepared ? <>
-                <button type="button" className="admin-primary" disabled={busy || prepared.accountId !== account?.id} onClick={() => run(publish)}>
-                  {busy ? 'Checking Instagram…' : prepared.attempted ? 'Check and retry publish' : 'Publish to Instagram'}
-                </button>
-                {!prepared.attempted && <button type="button" className="admin-secondary" disabled={busy} onClick={() => {savePrepared(null);setError('');}}>Edit post</button>}
-                {prepared.attempted && <button type="button" className="admin-secondary" disabled={busy} onClick={() => {
-                  if (window.confirm('Check your Instagram profile before discarding this post. Discard it now?')) {
-                    savePrepared(null);
-                    setError('');
-                    setNotice('');
-                  }
-                }}>Discard prepared post</button>}
-              </> : (
-                <button type="button" className="admin-primary" disabled={busy || !account || !selected || !image || !caption.trim() || (!!file && !alt.trim())} onClick={() => run(prepare)}>
-                  {busy ? 'Preparing…' : 'Prepare post'}
-                </button>
-              )}
+              <small id="instagram-image-hint">Up to 20 MB. Your file stays on your device.</small>
+              {file && <button type="button" className="admin-inline-link" onClick={resetImage}>{selected?.cover ? 'Use original image' : 'Remove image'}</button>}
+              {uploadError && <p className="admin-alert error" role="alert">{uploadError}</p>}
             </div>
-            {prepared && account && prepared.accountId !== account.id && <p role="alert">This post was prepared for a different Instagram account.</p>}
+            <div className="admin-button-row">
+              <button type="button" className="admin-primary" disabled={!readyPhoto || !selected} onClick={downloadImage}>
+                <Download size={16} aria-hidden="true"/>{preparingImage ? 'Preparing image…' : 'Download image'}
+              </button>
+              <button type="button" className="admin-secondary" disabled={!selected || !caption.trim()} onClick={copyCaption}>
+                <Copy size={15} aria-hidden="true"/>Copy caption
+              </button>
+            </div>
+            {notice && <p className="admin-help" role="status">{notice}</p>}
+            <p className="admin-help">Open Instagram and attach the downloaded JPG, then paste your caption. No account connection or access token is required.</p>
           </div>
         </section>
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-preview-title">
-          <div className="admin-panel-heading"><h2 id="instagram-preview-title"><Instagram size={16} aria-hidden="true"/>Post preview</h2></div>
+          <div className="admin-panel-heading"><h2 id="instagram-preview-title"><Instagram size={16} aria-hidden="true"/>Post preview</h2>
+            {readyPhoto && <span>{readyPhoto.width} × {readyPhoto.height} · JPG</span>}
+          </div>
           <div className="admin-instagram-preview-body">
             <div className="admin-instagram-preview-card">
               <div className="admin-instagram-preview-account">
                 <span className="admin-instagram-avatar"><Instagram size={18} aria-hidden="true"/></span>
-                <strong>{account ? `@${account.username}` : 'The Cricket Lens'}</strong>
+                <strong>The Cricket Lens</strong>
               </div>
-              {image ? <img src={image} alt={file && alt.trim() ? alt : 'Post photo preview'} className="admin-instagram-photo" referrerPolicy="no-referrer"/> : (
-                <div className="admin-instagram-placeholder"><ImageIcon size={25} aria-hidden="true"/><span>Your post image will appear here</span></div>
+              {readyPhoto ? <img src={readyPhoto.url} alt={selected?.title || 'Post image'} className="admin-instagram-photo"/> : (
+                <div className="admin-instagram-placeholder"><ImageIcon size={25} aria-hidden="true"/>
+                  <span>{preparingImage ? 'Preparing your image…' : failedImage || 'Your post image will appear here'}</span>
+                </div>
               )}
               <p className={caption ? 'admin-instagram-caption' : 'admin-instagram-caption empty'}>{caption || 'Choose an article or quiz to start your post.'}</p>
             </div>
@@ -244,9 +273,4 @@ export default function InstagramComposer() {
       </div>
     )}
   </>;
-}
-
-function postLink(permalink?: string, username?: string) {
-  if (permalink) return <a href={permalink} target="_blank" rel="noreferrer">View post ↗</a>;
-  return username ? <a href={`https://www.instagram.com/${username}/`} target="_blank" rel="noreferrer">View profile ↗</a> : null;
 }
