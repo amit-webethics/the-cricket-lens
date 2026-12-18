@@ -152,21 +152,21 @@
       "slug": "india-world-cup-2011",
       "title": "A Dream Realised",
       "target": "editorial/legends/moments/india-world-cup-2011.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "womens-world-cup-final-2017",
       "title": "A Final to Remember",
       "target": "editorial/legends/moments/womens-world-cup-final-2017.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "world-cup-final-2019",
       "title": "The Super Over Final",
       "target": "editorial/legends/moments/world-cup-final-2019.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",

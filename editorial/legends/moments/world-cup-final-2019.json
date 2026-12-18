@@ -1,0 +1,260 @@
+{
+  "slug": "world-cup-final-2019",
+  "title": "The Super Over Final",
+  "subtitle": "Two ties, a disputed overthrow and England's first men's ODI World Cup title",
+  "year": 2019,
+  "date": "14 July 2019",
+  "venue": "Lord’s, London",
+  "kind": "Historic match",
+  "teams": [
+    "England",
+    "New Zealand"
+  ],
+  "status": "draft",
+  "verified": false,
+  "introduction": "At Lord's on 14 July 2019, New Zealand and England each scored 241. One additional over for each team produced another tie. The trophy was awarded to England under the boundary-count rule then in force, leaving cricket with a result that was official, dramatic and unusually difficult to explain through the totals alone.",
+  "blocks": [
+    {
+      "type": "story",
+      "heading": "A new champion was guaranteed",
+      "date": "June–July 2019",
+      "body": [
+        "England had reorganised their one-day approach following the 2015 World Cup, aiming to compete with the leading ODI sides through greater batting intent and depth. Hosting the 2019 edition brought high expectations, but losses in the league to Pakistan, Sri Lanka and Australia complicated the route to the knockout rounds.",
+        "Victories over India and New Zealand helped England reach the semi-finals, where they defeated Australia. New Zealand, runners-up in 2015, had beaten India in their own semi-final. Neither finalist had previously won the men's ODI World Cup, so whatever happened at Lord's would produce a new champion."
+      ],
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/cwc19-report-card-england",
+      "images": []
+    },
+    {
+      "type": "story",
+      "heading": "New Zealand establish a defendable total",
+      "date": "14 July 2019",
+      "body": [
+        "Kane Williamson chose to bat. Martin Guptill fell for 19, but Henry Nicholls and Williamson added 74 for the second wicket before the captain was caught behind off Liam Plunkett for 30. Nicholls top-scored with 55 and Tom Latham added 47, helping New Zealand build 241 for eight in their 50 overs.",
+        "Plunkett took three for 42 and Chris Woakes three for 37. On a surface where fluent batting was difficult, the final total demanded more than a routine chase, especially against a New Zealand attack that had been so effective during the tournament. England's target was 242."
+      ],
+      "sourceUrl": "https://www.cricbuzz.com/live-cricket-scorecard/20284/final",
+      "images": [
+        {
+          "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Lords_Cricket_Ground.jpg/960px-Lords_Cricket_Ground.jpg",
+          "alt": "Lord's Cricket Ground with the Pavilion and stands in September 2013",
+          "caption": "Contextual venue photograph of Lord's from September 2013, not the 2019 final.",
+          "credit": "Shryta234 / Wikimedia Commons",
+          "rights": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ — source: https://commons.wikimedia.org/wiki/File:Lords_Cricket_Ground.jpg",
+          "rightsConfirmed": true
+        }
+      ]
+    },
+    {
+      "type": "moment",
+      "heading": "Stokes and Buttler repair the chase",
+      "date": "14 July 2019",
+      "body": [
+        "England fell to 86 for four as New Zealand's bowlers denied their top order the freedom it had shown in other matches. Matt Henry and Colin de Grandhomme had been particularly economical. Ben Stokes and Jos Buttler formed the partnership that kept England in contention.",
+        "They added 110 for the fifth wicket before Buttler was dismissed for 59 from 60 balls. Lockie Ferguson and James Neesham each took three wickets in the innings. Stokes stayed at the crease while England's lower order disappeared, and the hosts arrived at their last over with 15 runs required."
+      ],
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords",
+      "images": []
+    },
+    {
+      "type": "moment",
+      "heading": "The final over and the deflected throw",
+      "date": "14 July 2019",
+      "body": [
+        "Trent Boult bowled two scoreless deliveries before Stokes hit a six. England needed nine from three balls. On the next delivery Stokes and Adil Rashid attempted a second run; Guptill's return throw deflected off Stokes's bat as he dived for the crease and continued to the boundary. The umpires awarded six runs in total.",
+        "England then needed three from the last two balls. Rashid was run out attempting a second run on the penultimate delivery, leaving two required from the final one. Another attempt to complete a second run ended with Mark Wood run out. England finished all out for 241 and Stokes unbeaten on 84 from 98 deliveries. Both sides had exactly the same score."
+      ],
+      "sourceUrl": "https://www.cricket.com.au/news/3299127",
+      "images": []
+    },
+    {
+      "type": "moment",
+      "heading": "Another six balls for each team",
+      "date": "14 July 2019",
+      "body": [
+        "Stokes and Buttler returned to bat against Boult in the Super Over, scoring 15. England then entrusted the ball to Jofra Archer, who began with a wide. Neesham struck a six and New Zealand reached a position in which two runs from the final legal delivery would secure the championship.",
+        "Guptill struck the ball into the leg side and ran. Jason Roy's throw reached Buttler, who removed the bails before Guptill could complete the second run. New Zealand's tally was also 15, with one wicket lost. Losing that wicket did not itself decide the match; the regulation in effect required the officials to compare boundary totals."
+      ],
+      "sourceUrl": "https://www.cricket.com.au/news/3299127",
+      "images": []
+    },
+    {
+      "type": "milestone",
+      "heading": "A tournament decided on boundaries",
+      "date": "14 July 2019",
+      "body": [
+        "The 2019 knockout playing conditions compared the total number of boundaries hit across the match and Super Over when the extra over ended tied. Cricket Australia's contemporary account recorded England's margin as 26 boundaries to 17. England thus received their first men's ODI World Cup title without outscoring New Zealand on the day.",
+        "Stokes was named player of the match, and Williamson received the player-of-the-tournament award. From England's perspective, the victory rewarded a four-year effort to improve their one-day cricket. New Zealand's ability to match the hosts twice, however, is just as important to understanding what happened in the final."
+      ],
+      "sourceUrl": "https://www.cricket.com.au/news/3625918",
+      "images": []
+    },
+    {
+      "type": "story",
+      "heading": "The overthrow and the question of the extra run",
+      "date": "July–August 2019",
+      "body": [
+        "The six runs awarded after the deflection generated a separate debate. Under the relevant wording of Law 19.8, an overthrow that reached the boundary included completed runs and a run in progress if the batters had crossed at the instant of the throw. Former international umpire Simon Taufel argued that the second run should not have counted because the batters had not crossed when Guptill released the ball.",
+        "The MCC subsequently announced that the matter would be reviewed. The score awarded on the field and official result remained intact. A retrospective interpretation cannot determine how the remaining deliveries would have unfolded had the umpires awarded five rather than six; changing one decision would have altered both the score and the subsequent situation."
+      ],
+      "sourceUrl": "https://www.skysports.com/cricket/news/11763533/should-englands-ben-stokes-six-have-been-a-five-in-cricket-world-cup-final",
+      "images": []
+    },
+    {
+      "type": "legacy",
+      "heading": "A change to the way ties are resolved",
+      "date": "October 2019 onwards",
+      "body": [
+        "In October 2019 the ICC announced an alteration to its knockout tie-break procedure: if a Super Over was tied, further Super Overs would be played until one team outscored the other. The later 2023 World Cup playing conditions expressly provide for repeated Super Overs rather than settling the match through boundary countback.",
+        "The change does not revise England's 2019 title. It does show how an unusual match exposed a weakness in the existing mechanism for resolving ties. The final remains memorable for much more than the debate over rules: quality bowling on both sides, a substantial fifth-wicket partnership, extraordinary late pressure and the fact that neither team could finish ahead of the other by runs."
+      ],
+      "sourceUrl": "https://www.cricket.com.au/news/3302689",
+      "images": []
+    }
+  ],
+  "facts": [
+    {
+      "label": "Format",
+      "value": "Men's ODI; ICC Cricket World Cup final",
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords"
+    },
+    {
+      "label": "Date and venue",
+      "value": "14 July 2019; Lord's, London",
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords"
+    },
+    {
+      "label": "New Zealand total",
+      "value": "241/8 (50 overs)",
+      "sourceUrl": "https://www.cricbuzz.com/live-cricket-scorecard/20284/final"
+    },
+    {
+      "label": "England total",
+      "value": "241 all out (50 overs)",
+      "sourceUrl": "https://www.cricbuzz.com/live-cricket-scorecard/20284/final"
+    },
+    {
+      "label": "Ben Stokes",
+      "value": "84 not out from 98 balls; player of the match",
+      "sourceUrl": "https://www.cricket.com.au/news/3299127"
+    },
+    {
+      "label": "Jos Buttler",
+      "value": "59 from 60 balls",
+      "sourceUrl": "https://www.cricket.com.au/news/3299127"
+    },
+    {
+      "label": "Super Over",
+      "value": "England 15; New Zealand 15/1",
+      "sourceUrl": "https://www.cricket.com.au/news/3299127"
+    },
+    {
+      "label": "Boundary-count decision",
+      "value": "26–17 in England's favour, match and Super Over combined",
+      "sourceUrl": "https://www.cricket.com.au/news/3625918"
+    },
+    {
+      "label": "Official result",
+      "value": "Match and Super Over tied; England won title on boundary count",
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/cwc19-report-card-england"
+    },
+    {
+      "label": "Later tie-break procedure",
+      "value": "Repeated Super Overs in knockout ties, announced October 2019",
+      "sourceUrl": "https://www.cricket.com.au/news/3302689"
+    }
+  ],
+  "turningPoints": [
+    {
+      "label": "New Zealand's middle-order work",
+      "description": "Nicholls, Williamson and Latham helped set 242 as England's target.",
+      "sourceUrl": "https://www.cricbuzz.com/live-cricket-scorecard/20284/final"
+    },
+    {
+      "label": "Stokes and Buttler",
+      "description": "The 110-run partnership rescued England from 86/4.",
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords"
+    },
+    {
+      "label": "Deflected overthrow",
+      "description": "The on-field award of six reduced England's requirement to three from two balls.",
+      "sourceUrl": "https://www.cricket.com.au/news/3625918"
+    },
+    {
+      "label": "Two final-over run-outs",
+      "description": "England finished level with New Zealand on 241.",
+      "sourceUrl": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords"
+    },
+    {
+      "label": "Guptill's run-out",
+      "description": "The last ball of the Super Over produced one run and a wicket, leaving the scores level again.",
+      "sourceUrl": "https://www.cricket.com.au/news/3299127"
+    },
+    {
+      "label": "Boundary countback",
+      "description": "The applicable playing conditions awarded England the championship.",
+      "sourceUrl": "https://www.cricket.com.au/news/3625918"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ICC contemporary final report",
+      "url": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/england-win-maiden-mens-world-cup-title-at-lords"
+    },
+    {
+      "label": "Cricbuzz full scorecard",
+      "url": "https://www.cricbuzz.com/live-cricket-scorecard/20284/final"
+    },
+    {
+      "label": "Cricket Australia contemporary final report",
+      "url": "https://www.cricket.com.au/news/3299127"
+    },
+    {
+      "label": "Cricket Australia explanation of boundary-count playing condition",
+      "url": "https://www.cricket.com.au/news/3625918"
+    },
+    {
+      "label": "ICC England tournament report card",
+      "url": "https://www.icc-cricket.com/tournaments/cricketworldcup/news/cwc19-report-card-england"
+    },
+    {
+      "label": "Sky Sports account of Law 19.8 and Taufel's assessment",
+      "url": "https://www.skysports.com/cricket/news/11763533/should-englands-ben-stokes-six-have-been-a-five-in-cricket-world-cup-final"
+    },
+    {
+      "label": "Cricbuzz report on MCC review",
+      "url": "https://www.cricbuzz.com/cricket-news/109350/world-cup-final-overthrows-incident-to-be-reviewed-in-september-mcc-meeting-world-cricket-committee-cricbuzzcom"
+    },
+    {
+      "label": "Cricket Australia/AAP report on rule change",
+      "url": "https://www.cricket.com.au/news/3302689"
+    },
+    {
+      "label": "Wisden independent report on October rule change",
+      "url": "https://www.wisden.com/cricket-news/icc-change-super-over-rule-that-helped-england-win-world-cup"
+    },
+    {
+      "label": "ICC 2023 World Cup playing conditions, Appendix G",
+      "url": "https://images.icc-cricket.com/image/upload/prd/k936mhklwra6fykotsp5.pdf#page=120"
+    },
+    {
+      "label": "Commons contextual Lord's photograph and licence",
+      "url": "https://commons.wikimedia.org/wiki/File:Lords_Cricket_Ground.jpg"
+    },
+    {
+      "label": "PCB archived final scorecard",
+      "url": "https://www.pcb.com.pk/icc-world-cup-2019/match/32696.html"
+    },
+    {
+      "label": "BCCI New Zealand–India semi-final match",
+      "url": "https://www.bcci.tv/matches/ef9055e0-98ca-4bd6-9d56-736bcba6252c/More/match-details"
+    }
+  ],
+  "seoTitle": "The 2019 World Cup Final and Super Over | Cricket Lens",
+  "seoDescription": "How England and New Zealand tied twice at Lord's, the dramatic Stokes overthrow, boundary-count decision and subsequent Super Over rule change.",
+  "mediaNotes": [
+    "The Lord's venue photo is dated September 2013 (description and EXIF differ by a day). It is contextual and not an event photograph. No authentic reusable image of the 2019 final or Super Over has been independently cleared.",
+    "The ICC contemporary report describes a six-boundary difference without specifying the scope. Cricket Australia reports 26 to 17 for combined match and Super Over under the playing conditions; the draft uses the explicitly scoped count.",
+    "The officially awarded six on the deflection is distinguished from the later five-run interpretation. No hypothetical alternative match result is asserted."
+  ]
+}
