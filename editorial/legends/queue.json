@@ -64,7 +64,7 @@
       "slug": "viv-richards",
       "title": "Sir Vivian Richards",
       "target": "editorial/legends/players/world/viv-richards.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -72,7 +72,7 @@
       "slug": "shane-warne",
       "title": "Shane Warne",
       "target": "editorial/legends/players/world/shane-warne.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -80,7 +80,7 @@
       "slug": "brian-lara",
       "title": "Brian Lara",
       "target": "editorial/legends/players/world/brian-lara.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
