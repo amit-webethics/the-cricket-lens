@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {Copy, Download, ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react';
 import {api} from './AdminShell';
+import InstagramTemplate from './InstagramTemplate';
 
 type Article = {id: string; title: string; slug: string; description: string; cover: string; kind?: 'quiz'; date?: string};
 type PhotoSource = string | File;
@@ -57,7 +58,7 @@ async function preparePhoto(blob: Blob) {
   }
 }
 
-export default function InstagramComposer() {
+function ContentPostComposer() {
   const params = useSearchParams();
   const fromArticle = params.get('article');
   const fromQuiz = params.get('quiz');
@@ -199,9 +200,6 @@ export default function InstagramComposer() {
   }
 
   return <>
-    <div className="admin-page-heading">
-      <div><h1>Instagram posts</h1><p>Create a post, download the image and copy the caption to share on Instagram yourself.</p></div>
-    </div>
     {error && <p className="admin-alert error" role="alert">{error}</p>}
     {loading ? <p className="admin-loading">Loading quizzes and published articles…</p> : (
       <div className="admin-instagram-grid">
@@ -272,5 +270,33 @@ export default function InstagramComposer() {
         </section>
       </div>
     )}
+  </>;
+}
+
+export default function InstagramComposer() {
+  const params = useSearchParams();
+  const fromArticle = params.get('article');
+  const fromQuiz = params.get('quiz');
+  const linkedContent = !!(fromArticle || fromQuiz);
+  const [mode, setMode] = useState<'custom' | 'content'>(linkedContent ? 'content' : 'custom');
+  const [openedContent, setOpenedContent] = useState(linkedContent);
+
+  useEffect(() => {
+    if (fromArticle || fromQuiz) {
+      setMode('content');
+      setOpenedContent(true);
+    }
+  }, [fromArticle, fromQuiz]);
+
+  return <>
+    <div className="admin-page-heading">
+      <div><h1>Instagram posts</h1><p>Create and download branded images to share on Instagram yourself.</p></div>
+    </div>
+    <div className="admin-page-tabs" role="group" aria-label="Post type">
+      <button type="button" className={mode === 'custom' ? 'active' : ''} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom branded post</button>
+      <button type="button" className={mode === 'content' ? 'active' : ''} aria-pressed={mode === 'content'} onClick={() => {setMode('content'); setOpenedContent(true);}}>Article or quiz post</button>
+    </div>
+    <div hidden={mode !== 'custom'}><InstagramTemplate/></div>
+    {openedContent && <div hidden={mode !== 'content'}><ContentPostComposer/></div>}
   </>;
 }
