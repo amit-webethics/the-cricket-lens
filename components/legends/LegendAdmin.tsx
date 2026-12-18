@@ -59,6 +59,7 @@ export default function LegendAdmin(){
   async function save(status:Legend['status']){
     if(!data)return;
     const result=legendSchema.safeParse({...data,status});if(!result.success){setError(result.error.issues.map(i=>i.path.join('.')+': '+i.message).join('\n'));return;}
+    if(status==='draft'&&data.status==='published'&&!window.confirm('Move this published profile back to draft and remove it from the public website?'))return;
     if(status==='published'&&!window.confirm('Publish this reviewed profile to the public Legends collection?'))return;
     setBusy(true);setError('');setNotice('');
     try{const r=await api('legends',{method:identity?'PUT':'POST',body:JSON.stringify({...identity,data:result.data})});const entry:LegendEntry=r.item;setData(entry);setIdentity({id:entry.id,revision:entry.revision});setDirty(false);setNotice(status==='published'?'Profile published.':status==='archived'?'Profile archived.':'Draft saved.');await refresh();}catch(e:any){setError(e.message);}finally{setBusy(false);}

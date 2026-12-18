@@ -5,29 +5,28 @@ function entry(row:any): LegendEntry {
   return {...row.data,id:row.id,revision:row.revision,status:row.status,collection:row.collection,slug:row.slug,
     updatedAt:new Date(row.updated_at).toISOString(),publishedAt:row.published_at?new Date(row.published_at).toISOString():null};
 }
-export async function listLegends(){
-  const sql=database();return sql`SELECT id,slug,collection,status,revision,updated_at,data->>'name' AS name,data->>'title' AS title
+export function createLegendStore(sql:ReturnType<typeof database>){
+async function listLegends(){
+  return sql`SELECT id,slug,collection,status,revision,updated_at,data->>'name' AS name,data->>'title' AS title
     FROM cms_legends ORDER BY updated_at DESC`;
 }
-export async function getLegend(id:string):Promise<LegendEntry|null>{
-  const sql=database();const rows=await sql`SELECT * FROM cms_legends WHERE id=${id} LIMIT 1`;
+async function getLegend(id:string):Promise<LegendEntry|null>{
+  const rows=await sql`SELECT * FROM cms_legends WHERE id=${id} LIMIT 1`;
   return rows.length?entry(rows[0]):null;
 }
-export async function publicLegendSummaries():Promise<LegendSummary[]> {
-  const sql=database();
+async function publicLegendSummaries():Promise<LegendSummary[]> {
   const rows=await sql`SELECT slug,collection,updated_at,jsonb_build_object(
     'title',data->'title','name',data->'name','country',data->'country','era',data->'era','careerSpan',data->'careerSpan',
     'role',data->'role','gender',data->'gender','subtitle',data->'subtitle','portrait',data->'portrait','cover',data->'cover','featured',data->'featured'
   ) AS data FROM cms_legends WHERE status='published' ORDER BY COALESCE((data->>'featured')::boolean,false) DESC,published_at DESC`;
   return rows.map(row=>({...row.data,slug:row.slug,collection:row.collection,updatedAt:new Date(row.updated_at).toISOString()}));
 }
-export async function findPublicLegend(collection:Collection,slug:string):Promise<LegendEntry|null>{
-  const sql=database();const rows=await sql`SELECT * FROM cms_legends WHERE collection=${collection} AND slug=${slug} AND status='published' LIMIT 1`;
+async function findPublicLegend(collection:Collection,slug:string):Promise<LegendEntry|null>{
+  const rows=await sql`SELECT * FROM cms_legends WHERE collection=${collection} AND slug=${slug} AND status='published' LIMIT 1`;
   return rows.length?entry(rows[0]):null;
 }
-export async function saveLegend(raw:unknown,id?:string,revision?:number):Promise<{item:LegendEntry;previousPublic:{collection:Collection;slug:string}|null}>{
+async function saveLegend(raw:unknown,id?:string,revision?:number):Promise<{item:LegendEntry;previousPublic:{collection:Collection;slug:string}|null}>{
   const data:Legend=legendSchema.parse(raw);
-  const sql=database();
   const rows=id?await sql`WITH previous AS MATERIALIZED (
     SELECT id,status,collection,slug FROM cms_legends WHERE id=${id} AND revision=${revision??0} FOR UPDATE
   )
@@ -39,3 +38,11 @@ export async function saveLegend(raw:unknown,id?:string,revision?:number):Promis
   const row=rows[0];
   return {item:entry(row),previousPublic:row.previous_status==='published'?{collection:row.previous_collection,slug:row.previous_slug}:null};
 }
+
+return {listLegends,getLegend,publicLegendSummaries,findPublicLegend,saveLegend};
+}
+export const listLegends=()=>createLegendStore(database()).listLegends();
+export const getLegend=(id:string)=>createLegendStore(database()).getLegend(id);
+export const publicLegendSummaries=()=>createLegendStore(database()).publicLegendSummaries();
+export const findPublicLegend=(collection:Collection,slug:string)=>createLegendStore(database()).findPublicLegend(collection,slug);
+export const saveLegend=(raw:unknown,id?:string,revision?:number)=>createLegendStore(database()).saveLegend(raw,id,revision);
