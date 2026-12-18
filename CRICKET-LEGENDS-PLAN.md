@@ -35,3 +35,10 @@ A permanent digital cricket museum for the men and women who shaped the game, dr
 - Apply db/015_cricket_legends.sql through the normal migration process (scripts/migrate.ts) against an appropriate preview database first.
 - Run typecheck, test:legends and production build in the full checkout/CI. Check anonymous admin rejection, draft invisibility, edit conflicts, archival, cache invalidation, responsive layout, image rights enforcement and metadata.
 - Do not merge to main or run a production migration automatically. Review the draft PR and visual preview first.
+
+## Gallery-first launch (before profile publication)
+- Website home: two compact featured portrait galleries; each links to its full collection. The Cricket Legends hub shows six featured players per collection.
+- Indian directory: 53 players grouped by broad eras of contribution; World directory: 94 players across 11 cricket countries/teams. Search, group filters, and View more expand the local catalogue without database requests.
+- Every listed player has a Coming soon detail route, excluded from indexing and sitemap; no public CMS biography queries while this mode is enabled. The three collection landing pages are included in the sitemap.
+- Featured photographs use credited, scoped Creative Commons Wikimedia Commons thumbnail URLs with per-photo licence links and no Neon media lookup. Browser fallback is a monogram if loading fails; other players initially have text links. For a long-term rollout, mirror verified and compressed licensed images into static CDN assets if needed.
+- The admin and full profile components are retained. LEGENDS_PROFILES_LIVE=1 is a future deployment switch, to be enabled only when approved profiles and image clearance are ready. No new migration is needed for the directory; no gallery image files or census data are stored in Neon.

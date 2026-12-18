@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import Home from '../components/Home';
+import '../components/legends/legends.css';
 import {publicHomepageNews} from '../lib/cms/homepage-news';
 import {publicContent} from '../lib/cms/public';
 import {absoluteUrl,SITE_URL} from '../lib/seo';
