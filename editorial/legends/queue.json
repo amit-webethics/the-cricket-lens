@@ -131,21 +131,21 @@
       "slug": "india-world-cup-1983",
       "title": "The Day India Believed",
       "target": "editorial/legends/moments/india-world-cup-1983.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "pakistan-world-cup-1992",
       "title": "Pakistan’s World Cup Triumph",
       "target": "editorial/legends/moments/pakistan-world-cup-1992.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "ashes-2005",
       "title": "The Ashes Reignited",
       "target": "editorial/legends/moments/ashes-2005.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
