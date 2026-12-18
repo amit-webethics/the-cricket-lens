@@ -16,7 +16,7 @@
       "slug": "sunil-gavaskar",
       "title": "Sunil Gavaskar",
       "target": "editorial/legends/players/india/sunil-gavaskar.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -24,7 +24,7 @@
       "slug": "sachin-tendulkar",
       "title": "Sachin Tendulkar",
       "target": "editorial/legends/players/india/sachin-tendulkar.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -32,7 +32,7 @@
       "slug": "rahul-dravid",
       "title": "Rahul Dravid",
       "target": "editorial/legends/players/india/rahul-dravid.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
