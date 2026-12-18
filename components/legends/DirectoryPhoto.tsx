@@ -11,5 +11,7 @@ export function DirectoryPortrait({player,priority=false}:{player:DirectoryPlaye
 }
 export function DirectoryPhotoCredit({player}:{player:DirectoryPlayer}){
   const photo=player.photo;if(!photo)return null;
-  return <p className="legend-directory-credit"><a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.credit}, Wikimedia Commons</a> · <a href={photoLicenseUrl(photo.license)} target="_blank" rel="noopener noreferrer">{photo.license}</a> · displayed cropped</p>;
+  const licenseUrl=photoLicenseUrl(photo.license);
+  const sourceName=photo.source.startsWith('https://commons.wikimedia.org/wiki/File:')?photo.credit+', Wikimedia Commons':photo.credit;
+  return <p className="legend-directory-credit"><a href={photo.source} target="_blank" rel="noopener noreferrer">{sourceName}</a> · {licenseUrl?<a href={licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a>:photo.license} · displayed cropped</p>;
 }
