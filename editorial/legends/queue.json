@@ -88,7 +88,7 @@
       "slug": "wasim-akram",
       "title": "Wasim Akram",
       "target": "editorial/legends/players/world/wasim-akram.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "player",
@@ -96,14 +96,14 @@
       "slug": "ab-de-villiers",
       "title": "AB de Villiers",
       "target": "editorial/legends/players/world/ab-de-villiers.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "desert-storm-1998",
       "title": "The Desert Storm",
       "target": "editorial/legends/moments/desert-storm-1998.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
