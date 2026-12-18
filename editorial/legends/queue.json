@@ -110,21 +110,21 @@
       "slug": "six-sixes-2007",
       "title": "Six Sixes",
       "target": "editorial/legends/moments/six-sixes-2007.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "kolkata-miracle-2001",
       "title": "The Kolkata Miracle",
       "target": "editorial/legends/moments/kolkata-miracle-2001.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
       "slug": "ball-of-the-century-1993",
       "title": "Ball of the Century",
       "target": "editorial/legends/moments/ball-of-the-century-1993.json",
-      "status": "queued"
+      "status": "draft-ready"
     },
     {
       "kind": "moment",
