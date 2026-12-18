@@ -9,6 +9,7 @@ import {indexArticleGroups} from '../lib/cms/article-groups';
 
 import StoryCard,{StoryDate} from './StoryCard';
 import Leaderboard from './Leaderboard';
+import LegendHomeGallery from './legends/LegendHomeGallery';
 import {QuizCards,DailyHighlight} from './QuizCards';
 function SectionHeading({id,title,href,label}:{id:string;title:string;href:string;label:string}){return <div className="lens-section-heading"><h2 id={id}>{title}</h2><Link className="lens-link" href={href}>{label} <ArrowRight size={16}/></Link></div>}
 export default function Home({articles,categories,news=[],slides=[]}:{articles:PublicArticle[];categories:string[];news?:any[];slides?:HeadlineSlide[]}){
@@ -24,6 +25,7 @@ export default function Home({articles,categories,news=[],slides=[]}:{articles:P
  <NewsSlider slides={slides}/>
  {featured.length>0&&<section className="lens-section" aria-labelledby="featured-title"><SectionHeading id="featured-title" title={editorial.length?'Featured stories':'In focus'} href="/articles/" label="All stories"/><div className="lens-featured-grid">{featured.map((story,i)=><StoryCard key={story.slug} story={story} lead={i===0} childrenStories={groups.childrenFor(story)}/>)}</div></section>}
  <section className="lens-section" id="stories" aria-labelledby="latest-title"><SectionHeading id="latest-title" title="Latest stories" href="/articles/" label="View all articles"/>{latest.length?<div className="lens-story-grid">{latest.map(story=><StoryCard key={story.slug} story={story} childrenStories={groups.childrenFor(story)}/>)}</div>:<p className="lens-intro">Browse our complete story archive for cricket coverage and analysis.</p>}</section>
+ <LegendHomeGallery/>
  <section className="lens-section" aria-labelledby="quiz-title"><SectionHeading id="quiz-title" title="Cricket Quizzes" href="/quizzes/" label="Explore all quizzes"/><p className="lens-intro">Test your cricket knowledge with free quizzes on players, teams, records, tournaments and memorable moments.</p><QuizCards/></section>
  <DailyHighlight/>
  <section className="lens-section" aria-labelledby="leaderboard-title"><SectionHeading id="leaderboard-title" title="Quiz leaderboard" href="/quizzes/leaderboard/" label="View leaderboard"/><Leaderboard compact/></section>
