@@ -1,3 +1,3 @@
-// Public profiles remain a static coming-soon directory until editorial launch.
-// Enabling this in a future deployment restores the existing public CMS profiles.
-export const legendsProfilesLive=process.env.LEGENDS_PROFILES_LIVE==='1'&&process.env.NEXT_STATIC_REVIEW!=='1';
+// The CMS publication status controls visibility in deployed environments.
+// Keep offline review builds as coming-soon placeholders without database access.
+export const legendsProfilesLive=process.env.NEXT_STATIC_REVIEW!=='1';

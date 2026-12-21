@@ -55,7 +55,7 @@ export default function LegendDirectory({collection}:{collection?:Collection}){
     <header className="legend-index-hero legend-directory-hero">
       <h1>{collection?collections[collection].title:'Cricket Legends'}</h1>
       <p>{collection?collections[collection].intro:'Celebrating the extraordinary people who gave cricket their heart and soul.'}</p>
-      <span className="legend-directory-hero-count">{total} players · Stories in preparation</span>
+      <span className="legend-directory-hero-count">{total} players</span>
     </header>
     <CollectionNav collection={collection}/>
     {collection?<><Gallery collection={collection}/><PlayerDirectory collection={collection}/></>:<>{collectionKeys.map(key=><Gallery key={key} collection={key} overview/>)}<MomentGallery/></>}

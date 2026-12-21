@@ -8,7 +8,11 @@ import {legendsProfilesLive} from '../../../../lib/legends/release';
 import LegendProfile from '../../../../components/legends/LegendProfile';
 import LegendComingSoon from '../../../../components/legends/LegendComingSoon';
 
-export function generateStaticParams({params}:{params:{collection:string}}){return allDirectoryPlayers.filter(player=>player.collection===params.collection).map(({slug})=>({slug}));}
+// Pre-render placeholders only for offline review. Deployed player routes resolve at request time.
+export function generateStaticParams({params}:{params:{collection:string}}){
+  if(process.env.NEXT_STATIC_REVIEW!=='1') return [];
+  return allDirectoryPlayers.filter(player=>player.collection===params.collection).map(({slug})=>({slug}));
+}
 async function getProfile(params:Promise<{collection:string;slug:string}>){
   const {collection,slug}=await params;const parsed=collectionSchema.safeParse(collection);
   if(!parsed.success||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))return {profile:null,player:undefined};
