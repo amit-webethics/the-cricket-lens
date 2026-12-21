@@ -181,6 +181,30 @@
       "title": "Glory in Barbados",
       "target": "editorial/legends/moments/india-t20-world-cup-2024.json",
       "status": "draft-ready"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "anil-kumble",
+      "title": "Anil Kumble",
+      "target": "editorial/legends/players/india/anil-kumble.json",
+      "status": "draft-ready"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "virender-sehwag",
+      "title": "Virender Sehwag",
+      "target": "editorial/legends/players/india/virender-sehwag.json",
+      "status": "draft-ready"
+    },
+    {
+      "kind": "player",
+      "collection": "india",
+      "slug": "mithali-raj",
+      "title": "Mithali Raj",
+      "target": "editorial/legends/players/india/mithali-raj.json",
+      "status": "draft-ready"
     }
   ]
 }
