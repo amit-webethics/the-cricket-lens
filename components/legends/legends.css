@@ -111,3 +111,183 @@ body[data-theme=dark] .legend-shell{--legend-ink:#f3eee1;--legend-muted:#bcc9c0;
 .legend-home-portraits .legend-gallery-caption h3{font-size:18px}
 .legend-featured-grid .legend-gallery-link:hover h3,.legend-home-portraits .legend-gallery-link:hover h3{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.legend-home-portraits .legend-gallery-caption h3{font-size:16px}.legend-home-portraits .legend-directory-portrait{border-radius:9px}}
+
+/* Detail pages: align the editorial reading column with the site navigation.
+   Keep directory and home-page galleries unchanged. */
+.legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){
+  width:100%;
+  padding:16px 24px 40px;
+  --legend-title-size:26px;
+  --legend-heading-size:20px;
+  --legend-body-size:14px;
+  overflow-wrap:break-word;
+}
+.legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)) :is(h1,h2,h3){
+  font-family:inherit;
+  font-weight:600;
+  letter-spacing:-.015em;
+  text-align:left;
+}
+.legend-profile .legend-breadcrumb,
+.legend-shell:has(>.legend-coming-grid) .legend-breadcrumb{font-size:12px;margin-bottom:16px}
+.legend-profile .legend-hero,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,36%);
+  align-items:start;
+  gap:24px;
+  min-height:0;
+  background:transparent;
+  color:var(--legend-ink);
+  border:0;
+  border-radius:0;
+  overflow:visible;
+  padding:0 0 20px;
+  border-bottom:1px solid var(--legend-line);
+}
+.legend-profile .legend-hero-copy,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content{
+  min-width:0;
+  max-width:none;
+  padding:0;
+  align-self:start;
+}
+.legend-profile .legend-hero h1,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content h1{
+  font-size:var(--legend-title-size);
+  line-height:1.22;
+  margin:8px 0 10px;
+  color:var(--legend-ink);
+}
+.legend-profile .legend-hero .legend-kicker{color:var(--legend-accent)}
+.legend-profile .legend-subtitle,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-subtitle{
+  font-family:inherit;
+  font-size:16px;
+  font-weight:500;
+  line-height:1.5;
+  color:var(--legend-muted);
+}
+.legend-profile .legend-career{font-size:12px;line-height:1.5;color:var(--legend-muted)!important;margin:10px 0!important}
+.legend-profile .legend-intro,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content p:not(.legend-coming-category):not(.legend-coming-subtitle){
+  color:var(--legend-ink);
+  font-size:var(--legend-body-size);
+  line-height:1.7;
+}
+.legend-profile .legend-hero-stats{gap:24px;margin-top:16px;padding-top:14px;border-color:var(--legend-line)}
+.legend-profile .legend-hero-stats strong{font-size:22px;color:var(--legend-ink);line-height:1.2}
+.legend-profile .legend-hero-stats span{font-size:11px;color:var(--legend-muted);overflow-wrap:anywhere}
+.legend-profile .legend-hero-image,
+.legend-profile .legend-coming-photo,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-photo{
+  min-width:0;
+  background:transparent;
+  justify-content:flex-start;
+}
+.legend-profile .legend-hero-image img{
+  flex:none;
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:340px;
+  object-fit:cover;
+  object-position:center 32%;
+  border-radius:8px!important;
+}
+.legend-profile .legend-hero-image figcaption,
+.legend-profile .legend-coming-photo .legend-moment-credit,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-photo :is(.legend-moment-credit,.legend-directory-credit){
+  font-size:11px;
+  line-height:1.5;
+  color:var(--legend-muted)!important;
+  padding:6px 0!important;
+  overflow-wrap:anywhere;
+}
+.legend-profile .legend-coming-photo .legend-moment-visual,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-photo :is(.legend-moment-visual,.legend-directory-portrait){
+  flex:none;
+  min-height:0;
+  aspect-ratio:4/3;
+  max-height:340px;
+  border-radius:8px;
+}
+.legend-profile .legend-type-art{min-height:180px;border-radius:8px}
+.legend-profile .legend-type-art span{font-size:70px}
+.legend-profile .legend-hero .legend-moment-art strong,
+.legend-shell:has(>.legend-coming-grid) .legend-moment-art strong{font-size:clamp(36px,4.5vw,56px)}
+/* All reading sections use the same left edge; retain intentional image splits. */
+.legend-profile .legend-jump{padding:12px 0;gap:16px;margin-bottom:0}
+.legend-profile .legend-jump a{font-size:13px;line-height:1.5}
+.legend-profile .legend-section{margin-top:24px}
+.legend-profile .legend-section-heading{margin-bottom:14px}
+.legend-profile .legend-section-heading h2,
+.legend-profile .legend-block h2,
+.legend-profile .legend-references h2,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content h2{
+  font-size:var(--legend-heading-size);
+  line-height:1.35;
+  margin:6px 0 10px;
+}
+.legend-profile .legend-story{width:100%;max-width:none;margin:24px 0 0}
+.legend-profile .legend-block{
+  gap:18px;
+  margin:0 0 18px;
+  padding:0 0 18px;
+  border:0;
+  border-bottom:1px solid var(--legend-line);
+  border-radius:0;
+  background:transparent;
+  align-items:start;
+}
+.legend-profile .legend-block p:not(.legend-kicker){
+  font-size:var(--legend-body-size);
+  line-height:1.7;
+  margin:0 0 11px;
+  text-align:justify;
+}
+.legend-profile .legend-block blockquote{font-family:inherit;font-size:16px;line-height:1.7;margin:10px 0 14px;padding-left:14px}
+.legend-profile .legend-block-photos{min-width:0}
+.legend-profile .legend-block-photos .legend-image img{max-height:420px;width:auto;max-width:100%;height:auto;object-fit:contain}
+.legend-profile .legend-photo-grid .legend-image img{width:100%;height:auto;max-height:360px;object-fit:contain}
+.legend-profile .legend-timeline-card{padding:14px;gap:8px}
+.legend-profile .legend-timeline-card strong{font-size:14px;line-height:1.45}
+.legend-profile .legend-timeline-card>span:first-child{font-size:13px}
+.legend-profile .legend-data{padding:0;background:transparent;border-radius:0}
+.legend-profile .legend-format-tabs button{font-size:13px;padding:8px 12px}
+.legend-profile .legend-data-grid>div{padding:14px;gap:6px}
+.legend-profile .legend-data-grid strong{font-size:20px}
+.legend-profile .legend-achievements article{padding:16px;min-width:0}
+.legend-profile .legend-achievements h3{font-size:15px;line-height:1.45;margin:5px 0 8px}
+.legend-profile .legend-achievements p{font-size:14px;line-height:1.6;margin-bottom:8px}
+.legend-profile .legend-back,
+.legend-shell:has(>.legend-coming-grid) .legend-back{font-size:13px;padding:10px 14px;margin-top:18px}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-grid:has(>.legend-coming-content:only-child){grid-template-columns:1fr}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content{grid-column:1;grid-row:1}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-photo{grid-column:2;grid-row:1}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-divider{margin:16px 0}
+@media(min-width:651px){
+  .legend-profile .legend-intro{text-align:justify}
+}
+@media(max-width:650px){
+  .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){
+    padding:14px 15px 32px;
+    --legend-title-size:24px;
+    --legend-heading-size:18px;
+  }
+  .legend-profile .legend-hero,
+  .legend-shell:has(>.legend-coming-grid) .legend-coming-grid{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:16px}
+  .legend-shell:has(>.legend-coming-grid) .legend-coming-photo{grid-column:1;grid-row:2}
+  .legend-profile .legend-hero-image img{max-height:300px;object-position:center 30%}
+  .legend-profile .legend-subtitle{font-size:15px}
+  .legend-profile .legend-hero-stats{gap:16px}
+  .legend-profile .legend-hero-stats strong{font-size:20px}
+  .legend-profile .legend-jump{gap:12px}
+  .legend-profile .legend-jump a{font-size:12px}
+  .legend-profile .legend-block p:not(.legend-kicker){text-align:left}
+  .legend-profile .legend-section{margin-top:20px}
+  .legend-profile .legend-block-photos .legend-image img{max-height:320px}
+}
+@media(max-width:420px){
+  .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){padding-inline:10px}
+}
