@@ -8,6 +8,9 @@ import {legendsProfilesLive} from '../../../../lib/legends/release';
 import LegendProfile from '../../../../components/legends/LegendProfile';
 import LegendComingSoon from '../../../../components/legends/LegendComingSoon';
 
+// CMS publication is evaluated at request time, not as a static fallback page.
+export const dynamic='force-dynamic';
+
 // Pre-render placeholders only for offline review. Deployed player routes resolve at request time.
 export function generateStaticParams({params}:{params:{collection:string}}){
   if(process.env.NEXT_STATIC_REVIEW!=='1') return [];
