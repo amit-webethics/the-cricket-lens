@@ -40,7 +40,7 @@ export default function LegendProfile({profile,preview=false}:{profile:Legend;pr
     <LegendStatistics statistics={profile.statistics}/>
     {profile.achievements.length>0&&<section className="legend-section" id="achievements"><div className="legend-section-heading"><p className="legend-kicker">RECORDS &amp; ACHIEVEMENTS</p><h2>Beyond the numbers</h2></div><div className="legend-achievements">{profile.achievements.map((a,i)=><article key={i}><span>{a.year}</span><h3>{a.title}</h3><p>{a.description}</p><a className="legend-source" href={a.sourceUrl} target="_blank" rel="noopener noreferrer">Source</a></article>)}</div></section>}
     {galleries.length>0&&<section className="legend-section" id="photo-gallery"><div className="legend-section-heading"><p className="legend-kicker">PHOTO GALLERY</p><h2>A life through photographs</h2></div>{profile.blocks.map((block,index)=>block.type==='gallery'&&<Block key={index} block={block} index={index}/>)}</section>}
-    {profile.sources.length>0&&<section className="legend-section legend-references"><h2>Research &amp; references</h2><ul>{profile.sources.map((source,i)=><li key={i}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul></section>}
+    {preview&&profile.sources.length>0&&<section className="legend-section legend-references"><h2>Research &amp; references</h2><ul>{profile.sources.map((source,i)=><li key={i}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul></section>}
     {!preview&&<Link className="legend-back" href={'/legends/'+profile.collection+'/'}>Explore more {collections[profile.collection].title}</Link>}
   </main>;
 }
