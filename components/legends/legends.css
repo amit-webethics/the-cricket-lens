@@ -291,3 +291,44 @@ body[data-theme=dark] .legend-shell{--legend-ink:#f3eee1;--legend-muted:#bcc9c0;
 @media(max-width:420px){
   .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){padding-inline:10px}
 }
+
+/* Preserve the main Legends collection's green hero on detail pages without
+   returning to oversized titles or misaligned reading columns. */
+.legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){
+  --legend-hero-inset:24px;
+}
+.legend-profile .legend-hero,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-grid{
+  margin-inline:calc(-1 * var(--legend-hero-inset));
+  padding:24px var(--legend-hero-inset);
+  background:radial-gradient(ellipse at 95% 0%,#41604d 0%,transparent 58%),#142d27;
+  color:#f7f2e7;
+  border:0;
+  border-radius:12px;
+}
+.legend-profile .legend-hero h1,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content :is(h1,h2),
+.legend-profile .legend-hero-stats strong{color:#f7f2e7}
+.legend-profile .legend-hero .legend-kicker,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-category{color:#e4c88d}
+.legend-profile .legend-hero .legend-subtitle,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-subtitle{color:#e4c88d}
+.legend-profile .legend-hero .legend-career{color:#c8d9cd!important}
+.legend-profile .legend-hero .legend-intro,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-content p:not(.legend-coming-category):not(.legend-coming-subtitle){color:#e1e9df}
+.legend-profile .legend-hero-stats{border-color:#ffffff35}
+.legend-profile .legend-hero-stats span{color:#c8d9cd}
+.legend-profile .legend-hero-image figcaption,
+.legend-profile .legend-hero .legend-coming-photo .legend-moment-credit,
+.legend-shell:has(>.legend-coming-grid) .legend-coming-photo :is(.legend-moment-credit,.legend-directory-credit){color:#d2ded4!important}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-divider{background:#ffffff35}
+.legend-shell:has(>.legend-coming-grid) .legend-coming-grid .legend-back{background:#e4c88d;color:#142d27!important}
+@media(max-width:650px){
+  .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){--legend-hero-inset:15px}
+  .legend-profile .legend-hero,
+  .legend-shell:has(>.legend-coming-grid) .legend-coming-grid{padding:18px var(--legend-hero-inset)}
+}
+@media(max-width:420px){
+  .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){--legend-hero-inset:10px}
+}
+.legend-admin-preview .legend-profile{--legend-hero-inset:12px}
