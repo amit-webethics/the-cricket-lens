@@ -4,7 +4,7 @@ import {collections} from '../../lib/legends/schema';
 import LegendImage from './LegendImage';
 import LegendStatistics from './LegendStatistics';
 
-function Block({block,index}:{block:LegendBlock;index:number}){
+export function Block({block,index}:{block:LegendBlock;index:number}){
   const content=<div className="legend-block-copy">
     {block.date&&<p className="legend-kicker">{block.date}</p>}
     <h2>{block.heading}</h2>

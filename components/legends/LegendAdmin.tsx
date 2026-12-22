@@ -7,7 +7,7 @@ import {salimDuraniDraft} from '../../lib/legends/pilot';
 import LegendProfile from './LegendProfile';
 
 type ListRow={id:string;slug:string;collection:'india'|'world';status:Legend['status'];name:string;title:string;revision:number;updated_at:string};
-type Media={id:string;filename:string;alt:string;credit:string;size:number};
+export type Media={id:string;filename:string;alt:string;credit:string;size:number};
 const blank=():Legend=>({title:'',slug:'',status:'draft',collection:'india',name:'',country:'India',era:eras[1],careerSpan:'',role:'',gender:'men',subtitle:'',introduction:'',portrait:null,cover:null,featured:false,verified:false,blocks:[],statistics:[],achievements:[],sources:[],seoTitle:'',seoDescription:''});
 const emptyImage=():LegendImage=>({url:'',alt:'',caption:'',credit:'',rights:'',rightsConfirmed:false});
 const emptyBlock=():LegendBlock=>({type:'story',heading:'',date:'',body:[],layout:'full',images:[]});
@@ -18,7 +18,7 @@ const blockTypes=['story','milestone','moment','gallery','quote','legacy'] as co
 const statFields=[['matches','Matches'],['runs','Runs'],['battingAverage','Batting average'],['centuries','Centuries'],['fifties','Fifties'],['wickets','Wickets'],['bowlingAverage','Bowling average'],['fiveWicketHauls','Five-wicket hauls'],['catches','Catches']] as const;
 const move=<T,>(list:T[],index:number,offset:number)=>{const copy=list.slice(),next=index+offset;if(next>=0&&next<copy.length)[copy[index],copy[next]]=[copy[next],copy[index]];return copy;};
 
-function ImageEditor({label,value,onChange,media,loadMedia}:{label:string;value:LegendImage|null;onChange:(value:LegendImage|null)=>void;media:Media[]|null;loadMedia:()=>void}){
+export function ImageEditor({label,value,onChange,media,loadMedia}:{label:string;value:LegendImage|null;onChange:(value:LegendImage|null)=>void;media:Media[]|null;loadMedia:()=>void}){
   if(!value)return <button type="button" className="legend-admin-secondary" onClick={()=>onChange(emptyImage())}>+ {label}</button>;
   const update=(patch:Partial<LegendImage>)=>onChange({...value,...patch});
   return <fieldset className="legend-admin-media"><legend>{label}</legend>

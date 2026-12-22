@@ -1,9 +1,10 @@
 import {findDirectoryPlayer,type DirectoryPhoto} from './directory';
+import type {LegendImage} from './schema';
 export type MomentKind='Historic match'|'Individual brilliance';
 export type CricketMoment={
   slug:string;title:string;year:number;subject:string;venue:string;kind:MomentKind;
   teams:string[];summary:string;stat:string;statLabel:string;source:string;
-  photo?:DirectoryPhoto;photoCaption?:string;
+  photo?:DirectoryPhoto;photoCaption?:string;cover?:LegendImage|null;
 };
 const photograph=(collection:'india'|'world',slug:string)=>findDirectoryPlayer(collection,slug)?.photo;
 const archivePhoto=(url:string,file:string,credit:string,license:DirectoryPhoto['license']):DirectoryPhoto=>({url,source:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replace(/ /g,'_')),credit,license});
