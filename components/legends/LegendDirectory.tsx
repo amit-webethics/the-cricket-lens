@@ -16,7 +16,6 @@ function Gallery({collection,overview=false}:{collection:Collection;overview?:bo
   return <section className="legend-gallery-section" aria-label={collections[collection].title}>
     <div className="legend-gallery-heading">
       <div><h2>{overview?collections[collection].title:'Featured legends'}</h2>{overview&&<p>{collections[collection].intro}</p>}</div>
-      <Link className="legend-view-more" href={overview?'/legends/'+collection+'/':'#legend-directory'}>{overview?'View more':'View more players'} <span aria-hidden="true">→</span></Link>
     </div>
     <div className="legend-featured-grid">{players.map((player,i)=><LegendGalleryCard key={player.slug} player={player} priority={i<3&&(!overview||collection==='india')}/>)}</div>
   </section>;

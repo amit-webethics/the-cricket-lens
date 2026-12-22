@@ -332,3 +332,78 @@ body[data-theme=dark] .legend-shell{--legend-ink:#f3eee1;--legend-muted:#bcc9c0;
   .legend-shell:is(.legend-profile,.legend-coming-soon,:has(>.legend-coming-grid)){--legend-hero-inset:10px}
 }
 .legend-admin-preview .legend-profile{--legend-hero-inset:12px}
+
+/* Collection landing pages follow the same compact editorial grid as profiles. */
+.legend-shell.legend-directory{
+  width:100%;
+  padding:16px 24px 40px;
+  --legend-directory-inset:24px;
+  overflow-wrap:break-word;
+}
+.legend-directory .legend-directory-hero{
+  margin-inline:calc(-1 * var(--legend-directory-inset));
+  padding:24px var(--legend-directory-inset);
+}
+.legend-directory .legend-directory-hero h1{
+  font-family:inherit;
+  font-size:26px;
+  font-weight:600;
+  line-height:1.22;
+  letter-spacing:-.015em;
+  margin:0 0 10px;
+  max-width:none;
+}
+.legend-directory .legend-directory-hero p:not(.legend-kicker){
+  font-size:14px;
+  line-height:1.7;
+  max-width:none;
+}
+.legend-directory .legend-directory-hero-count{margin-top:12px;font-size:13px}
+.legend-directory .legend-collections{padding:16px 0;gap:8px}
+.legend-directory .legend-collections a{padding:9px 12px;font-size:13px;line-height:1.4}
+.legend-directory .legend-gallery-section{margin-top:24px}
+.legend-directory .legend-directory-section{margin-top:30px;padding-top:20px}
+.legend-directory .legend-gallery-heading,
+.legend-home-gallery .legend-gallery-heading{margin-bottom:14px}
+.legend-directory .legend-gallery-heading h2,
+.legend-home-gallery .legend-gallery-heading h2{
+  font-family:inherit;
+  font-weight:600;
+  font-size:20px;
+  line-height:1.35;
+  letter-spacing:-.015em;
+}
+.legend-directory .legend-gallery-heading p,
+.legend-home-gallery .legend-gallery-heading p{font-size:14px;line-height:1.6;margin-top:5px}
+.legend-directory .legend-featured-grid{gap:18px}
+.legend-directory .legend-gallery-caption h3,
+.legend-directory .legend-moment-copy h3,
+.legend-home-gallery .legend-gallery-caption h3,
+.legend-home-gallery .legend-moment-copy h3{
+  font-family:inherit;
+  font-size:16px;
+  font-weight:600;
+  line-height:1.4;
+  letter-spacing:-.01em;
+}
+.legend-directory .legend-gallery-caption p,
+.legend-directory .legend-moment-copy p{font-size:13px;line-height:1.5}
+.legend-directory .legend-gallery-caption{padding-top:10px}
+.legend-directory .legend-moments-grid{gap:24px 18px}
+.legend-home-gallery .legend-home-collection-title h3{font-size:16px;font-weight:600;line-height:1.4}
+@media(max-width:650px){
+  .legend-shell.legend-directory{padding:14px 15px 32px;--legend-directory-inset:15px}
+  .legend-directory .legend-directory-hero{padding:18px var(--legend-directory-inset)}
+  .legend-directory .legend-directory-hero h1{font-size:24px}
+  .legend-directory .legend-gallery-heading h2,
+  .legend-home-gallery .legend-gallery-heading h2{font-size:18px}
+  .legend-directory .legend-featured-grid{gap:12px}
+  .legend-directory .legend-collections a{font-size:12px;padding:8px 10px}
+  .legend-directory .legend-gallery-caption h3,
+  .legend-directory .legend-moment-copy h3,
+  .legend-home-gallery .legend-gallery-caption h3,
+  .legend-home-gallery .legend-moment-copy h3{font-size:15px}
+}
+@media(max-width:420px){
+  .legend-shell.legend-directory{padding-inline:10px;--legend-directory-inset:10px}
+}
