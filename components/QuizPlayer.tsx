@@ -28,8 +28,8 @@ export default function QuizPlayer({slug,date,durationSeconds=QUIZ_DURATION_SECO
   running.current=true;setError('');
   try{
    while(pending.current.length&&!finished.current){
-    const item=pending.current[0];const result=await request({action:'answer',token:token.current,...item});
-    pending.current.shift();setView(result);finished.current=result.finished;
+    const items=pending.current.slice(0,20);const result=await request({action:'batch',token:token.current,answers:items});
+    pending.current.splice(0,items.length);setView(result);finished.current=result.finished;
    }
    if(finishRequested.current&&!finished.current){
     const result=await request({action:'finish',token:token.current});setView(result);finished.current=result.finished;

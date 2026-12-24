@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {unstable_cache,revalidateTag} from 'next/cache';
+import {quizWeek} from '../../../lib/quiz-week';
 import {challengeDate} from '../../../lib/quizzes';
 import {sameOrigin} from '../../../lib/cms/auth';
 import {handleQuizRequest,getLeaderboard,QuizRequestError} from '../../../lib/quiz-attempts';
@@ -14,5 +15,5 @@ const cachedLeaderboard=unstable_cache(async(slug:string,period:string)=>{
  if(result.period!==period)throw new QuizRequestError('Rankings are refreshing. Try again.',503);
  return result;
 },['public-leaderboard-v1'],{tags:['quiz:leaderboard','quiz:catalog'],revalidate:900});
-export async function GET(req:NextRequest){try{const slug=req.nextUrl.searchParams.get('quiz')||'daily';return json(await cachedLeaderboard(slug,slug==='daily'?challengeDate():'all-time'))}catch(e){return failure(e)}}
+export async function GET(req:NextRequest){try{const slug=req.nextUrl.searchParams.get('quiz')||'daily';return json(await cachedLeaderboard(slug,slug==='daily'?challengeDate():slug==='weekly'?quizWeek(challengeDate()).period:'all-time'))}catch(e){return failure(e)}}
 export async function POST(req:NextRequest){if(!sameOrigin(req))return json({error:'Request origin is not allowed'},403);try{if(Number(req.headers.get('content-length')||0)>8192)return json({error:'Request too large'},413);const raw=await req.text();if(Buffer.byteLength(raw)>8192)return json({error:'Request too large'},413);let input:unknown;try{input=JSON.parse(raw)}catch{return json({error:'Invalid request'},400)}const ip=req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()||req.headers.get('x-real-ip')||'unknown';const result=await handleQuizRequest(input,ip);if(result.leaderboardChanged)revalidateTag('quiz:leaderboard',{expire:0});return json(result)}catch(e){return failure(e)}}
