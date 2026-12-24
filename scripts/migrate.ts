@@ -17,6 +17,7 @@ await database().unsafe(await readFile(new URL('../db/013_quiz_catalog.sql',impo
 await database().unsafe(await readFile(new URL('../db/014_quiz_practice.sql',import.meta.url),'utf8'));
 await database().unsafe(await readFile(new URL('../db/015_cricket_legends.sql',import.meta.url),'utf8'));
 await database().unsafe(await readFile(new URL('../db/016_iconic_moments.sql',import.meta.url),'utf8'));
+await database().unsafe(await readFile(new URL('../db/017_quiz_attempt_metadata.sql',import.meta.url),'utf8'));
 await seedQuizCatalog();
 const cats=await listEntries('categories');for(const title of ['Match Reports','Match Previews','Player Analysis','Opinions & Explainers'])if(!cats.some(c=>c.title===title))await saveEntry('categories',{title,slug:title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),status:'published',description:''});
 if(!(await listEntries('authors')).length)await saveEntry('authors',{title:'The Cricket Lens',slug:'the-cricket-lens',status:'published',role:'Editorial desk',bio:'Independent cricket stories and perspectives.',imageUrl:''});

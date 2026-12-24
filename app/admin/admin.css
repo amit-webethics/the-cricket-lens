@@ -181,3 +181,5 @@
  .admin-quiz-page .admin-table{min-width:600px}
  .admin-quiz-page .admin-primary,.admin-quiz-page .admin-secondary{min-height:40px}
 }
+
+.admin-quiz-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:12px 16px}.admin-quiz-ip{white-space:nowrap;font-family:monospace;font-size:.85rem}.admin-quiz-tabs{flex-wrap:wrap}
