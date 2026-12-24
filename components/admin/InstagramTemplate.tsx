@@ -1,7 +1,8 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import {Download, Instagram} from 'lucide-react';
+import {Download, ExternalLink, Facebook, Instagram} from 'lucide-react';
+import {FACEBOOK_PAGE_COMPOSER, trackedPromotionUrl} from '../../lib/social-promotion';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -181,7 +182,17 @@ export default function InstagramTemplate() {
   const [title, setTitle] = useState('');
   const [teaserIndex,setTeaserIndex]=useState(-1);const [copyNotice,setCopyNotice]=useState('');
   function loadTeaser(){const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const start=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);const i=teaserIndex<0?(Number.isFinite(start)?start%teasers.length:0):(teaserIndex+1)%teasers.length;const teaser=teasers[i];setTeaserIndex(i);setTitle(teaser.question);setMessage(teaser.choices.map((option,n)=>String.fromCharCode(65+n)+'. '+option).join('\n')+'\n\nPlay the full quiz at thecriclens.com');setError('');setCopyNotice('')}
-  async function copyTeaserCaption(platform:'instagram'|'facebook'){const url='https://thecriclens.com/quizzes/daily/?utm_source='+platform+'&utm_medium=social&utm_campaign=daily_quiz';try{await navigator.clipboard.writeText([title,message,platform==='instagram'?'Comment your answer and play today’s quiz via the link in bio or Story.':'Comment your answer and play today’s full quiz:',url,'#CricketQuiz #TheCricketLens #Cricket'].join('\n\n'));setCopyNotice('Caption copied.')}catch{setCopyNotice('Clipboard unavailable. Copy the text manually.')}}
+  async function copyTeaserCaption(platform:'instagram'|'facebook'){
+    const quiz = teaserIndex >= 0;
+    const url = trackedPromotionUrl(quiz ? '/quizzes/daily/' : '/', platform, quiz ? 'daily_quiz' : 'cricket_social');
+    const call = quiz
+      ? (platform === 'instagram' ? 'Comment your answer and play today’s quiz via the link in bio or Story.' : 'Comment your answer and play today’s full quiz:')
+      : (platform === 'instagram' ? 'Discover more cricket via the link in bio or Story.' : 'Explore more cricket on The Cricket Lens.');
+    try {
+      await navigator.clipboard.writeText([title,message,call,url,quiz ? '#CricketQuiz #TheCricketLens #Cricket' : '#TheCricketLens #Cricket'].filter(Boolean).join('\n\n'));
+      setCopyNotice('Caption copied. Open the destination and paste it into your post.');
+    } catch { setCopyNotice('Clipboard unavailable. Copy the text manually.'); }
+  }
   const [format,setFormat]=useState<'feed'|'story'>('feed');
   const [message, setMessage] = useState('');
   const [fits, setFits] = useState(true);
@@ -223,7 +234,7 @@ export default function InstagramTemplate() {
       <div className="admin-panel-heading"><h2 id="instagram-template-title">Custom branded post</h2></div>
       <div className="admin-fields admin-instagram-fields">
         <div className="admin-button-row"><button type="button" className="admin-primary" onClick={loadTeaser}>{teaserIndex<0?'Generate today’s quiz teaser':'Generate another teaser'}</button>{teaserIndex>=0&&<button type="button" className="admin-secondary" onClick={()=>setCopyNotice('Answer: '+teasers[teaserIndex].answer)}>Show answer (admin only)</button>}</div>
-        {teaserIndex>=0&&<div className="admin-button-row"><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('instagram')}>Copy Instagram caption</button><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('facebook')}>Copy Facebook caption</button></div>}
+        {(title.trim()||message.trim())&&<div className="admin-button-row"><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('instagram')}>Copy Instagram caption</button><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('facebook')}>Copy Facebook caption</button><a className="admin-secondary" href={FACEBOOK_PAGE_COMPOSER} target="_blank" rel="noopener noreferrer"><Facebook size={16} aria-hidden="true"/>Open Facebook Page <ExternalLink size={14} aria-hidden="true"/></a></div>}
         {copyNotice&&<p role="status" className="admin-help">{copyNotice}</p>}
         <label>Image format<select value={format} onChange={e=>setFormat(e.target.value as 'feed'|'story')}><option value="feed">Feed post (1080 × 1350)</option><option value="story">Story / Reel cover (1080 × 1920)</option></select></label>
         <label>Headline
@@ -238,7 +249,7 @@ export default function InstagramTemplate() {
         {error && <p className="admin-alert error" role="alert">{error}</p>}
         <div className="admin-button-row">
           <button type="button" className="admin-primary" disabled={!fits} onClick={download}><Download size={16} aria-hidden="true"/>Download {title.trim() || message.trim() ? 'image' : 'blank template'}</button>
-          <button type="button" className="admin-secondary" disabled={!title && !message} onClick={() => {setTitle(''); setMessage(''); setError('');}}>Clear text</button>
+          <button type="button" className="admin-secondary" disabled={!title && !message} onClick={() => {setTitle(''); setMessage(''); setError(''); setTeaserIndex(-1); setCopyNotice('');}}>Clear text</button>
         </div>
         <p className="admin-help">Your text is printed directly on the image. Download a finished post, or leave both fields empty to download a blank template.</p>
       </div>
