@@ -5,6 +5,7 @@ import {useSearchParams} from 'next/navigation';
 import {Copy, Download, ExternalLink, Facebook, Image as ImageIcon, Instagram, MessageCircle, Upload} from 'lucide-react';
 import {api} from './AdminShell';
 import InstagramTemplate from './InstagramTemplate';
+import {GRAPHIC_FORMATS,graphicKindForContent,renderSocialGraphic,shortenGraphicText,type GraphicFormat} from '../../lib/social-graphic';
 import {FACEBOOK_PAGE_COMPOSER, promotionCaption, promotionChannel, promotionPath, type PromotionChannel, type PromotionItem} from '../../lib/social-promotion';
 
 type Article = PromotionItem;
@@ -58,6 +59,10 @@ function ContentPostComposer() {
   const [platform, setPlatform] = useState<PromotionChannel>(requestedPlatform);
   const PlatformIcon = platform === 'facebook' ? Facebook : platform === 'whatsapp' ? MessageCircle : Instagram;
   const [file, setFile] = useState<File | null>(null);
+  const [imageMode,setImageMode]=useState<'branded'|'original'>('branded');
+  const [format,setFormat]=useState<GraphicFormat>('feed');
+  const [graphicFits,setGraphicFits]=useState(true);
+  const graphicRef=useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [imageError, setImageError] = useState<{source: PhotoSource; message: string} | null>(null);
   const [error, setError] = useState('');
@@ -67,10 +72,23 @@ function ContentPostComposer() {
   const fileInput = useRef<HTMLInputElement>(null);
   const captionInput = useRef<HTMLTextAreaElement>(null);
   const selected = articles.find(article => article.id === articleId);
-  const source = file || selected?.cover || '';
+  const source = imageMode==='original' ? (file || selected?.cover || '') : '';
+  const dims=GRAPHIC_FORMATS[format];
+  const graphicKind=graphicKindForContent(selected?.kind);
+  const graphicTitle=shortenGraphicText(selected?.title||'',160);
+  const graphicMessage=selected?.kind==='quiz'?shortenGraphicText(selected.description,180):'';
+  const graphicCta=selected?.kind==='quiz'?'PLAY THE QUIZ':'READ THE FULL STORY';
+  const drawGraphic=()=>graphicRef.current?renderSocialGraphic(graphicRef.current,graphicKind,graphicTitle,graphicMessage,getComputedStyle(document.body).getPropertyValue('--brand').trim(),graphicCta):false;
   const readyPhoto = photo && photo.source === source ? photo : null;
   const failedImage = imageError?.source === source ? imageError.message : '';
   const preparingImage = !!source && !readyPhoto && !failedImage;
+
+  useEffect(()=>{
+    let active=true;
+    const draw=()=>{if(active&&graphicRef.current)setGraphicFits(drawGraphic());};
+    draw();void document.fonts?.ready.then(draw);
+    return()=>{active=false};
+  },[imageMode,format,graphicKind,graphicTitle,graphicMessage,graphicCta,loading]);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +109,7 @@ function ContentPostComposer() {
       setPlatform(requestedPlatform);
       setCaption(promotionCaption(initial, requestedPlatform));
       setFile(null);
+      setImageMode('branded');
       setUploadError('');
       setNotice('');
       if (quizzes.status === 'rejected' && stories.status === 'rejected') {
@@ -146,6 +165,7 @@ function ContentPostComposer() {
     setArticleId(id);
     setCaption(promotionCaption(articles.find(article => article.id === id),platform));
     setFile(null);
+    setImageMode('branded');
     setUploadError('');
     setNotice('');
     if (fileInput.current) fileInput.current.value = '';
@@ -161,10 +181,12 @@ function ContentPostComposer() {
     }
     setUploadError('');
     setFile(value);
+    setImageMode('original');
   }
 
   function resetImage() {
     setFile(null);
+    if(!selected?.cover)setImageMode('branded');
     setUploadError('');
     setNotice('');
     if (fileInput.current) fileInput.current.value = '';
@@ -183,10 +205,15 @@ function ContentPostComposer() {
   }
 
   function downloadImage() {
-    if (!readyPhoto || !selected) return;
+    if (!selected) return;
+    let href='';
+    if(imageMode==='branded'){
+      if(!drawGraphic()||!graphicRef.current){setGraphicFits(false);return;}
+      try{href=graphicRef.current.toDataURL('image/jpeg',0.95)}catch{setNotice('Unable to download the graphic. Try again.');return;}
+    }else if(readyPhoto){href=readyPhoto.url;}else{return;}
     const link = document.createElement('a');
-    link.href = readyPhoto.url;
-    link.download = `thecriclens-${selected.slug}${selected.date ? '-' + selected.date : ''}.jpg`;
+    link.href = href;
+    link.download = `thecriclens-${selected.slug}${selected.date ? '-' + selected.date : ''}${imageMode==='branded'?'-'+format:''}.jpg`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -222,7 +249,10 @@ function ContentPostComposer() {
               <textarea ref={captionInput} value={caption} onChange={event => {setCaption(event.target.value); setNotice('');}} rows={8} maxLength={2200} disabled={!selected} aria-describedby="instagram-character-count"/>
               <small id="instagram-character-count" className="admin-instagram-count">{caption.length} / 2,200 characters</small>
             </label>
-            <div className="admin-instagram-upload">
+            <label>Image style<select value={imageMode} disabled={!selected} onChange={e=>{setImageMode(e.target.value as 'branded'|'original');setNotice('')}}><option value="branded">Branded headline graphic</option><option value="original">Original cover or uploaded image</option></select></label>
+            {imageMode==='branded'&&<label>Image format<select value={format} onChange={e=>setFormat(e.target.value as GraphicFormat)}><option value="feed">Portrait feed (1080 × 1350)</option><option value="square">Square feed (1080 × 1080)</option><option value="story">Story / Reel cover (1080 × 1920)</option></select></label>}
+            {imageMode==='branded'&&!graphicFits&&<p className="admin-alert error" role="alert">The headline is too long for this format. Choose a taller format or create a custom graphic with a shorter headline.</p>}
+            {imageMode==='original'&&<div className="admin-instagram-upload">
               <input ref={fileInput} className="sr-only" id="instagram-image" type="file" accept="image/jpeg,image/png,image/webp" disabled={!selected} aria-describedby="instagram-image-hint" onChange={event => chooseImage(event.target.files?.[0])}/>
               <label htmlFor="instagram-image" className="admin-instagram-drop">
                 <Upload size={17} aria-hidden="true"/>
@@ -233,9 +263,9 @@ function ContentPostComposer() {
               <small id="instagram-image-hint">Up to 20 MB. Your file stays on your device.</small>
               {file && <button type="button" className="admin-inline-link" onClick={resetImage}>{selected?.cover ? 'Use original image' : 'Remove image'}</button>}
               {uploadError && <p className="admin-alert error" role="alert">{uploadError}</p>}
-            </div>
+            </div>}
             <div className="admin-button-row">
-              <button type="button" className="admin-primary" disabled={!readyPhoto || !selected} onClick={downloadImage}>
+              <button type="button" className="admin-primary" disabled={!selected||(imageMode==='branded'?!graphicFits:!readyPhoto)} onClick={downloadImage}>
                 <Download size={16} aria-hidden="true"/>{preparingImage ? 'Preparing image…' : 'Download image'}
               </button>
               <button type="button" className="admin-secondary" disabled={!selected || !caption.trim()} onClick={copyCaption}>
@@ -251,7 +281,7 @@ function ContentPostComposer() {
         </section>
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-preview-title">
           <div className="admin-panel-heading"><h2 id="instagram-preview-title"><PlatformIcon size={16} aria-hidden="true"/>Post preview</h2>
-            {readyPhoto && <span>{readyPhoto.width} × {readyPhoto.height} · JPG</span>}
+            {selected&&imageMode==='branded'?<span>{dims.width} × {dims.height} · JPG</span>:readyPhoto&&<span>{readyPhoto.width} × {readyPhoto.height} · JPG</span>}
           </div>
           <div className="admin-instagram-preview-body">
             <div className="admin-instagram-preview-card">
@@ -259,7 +289,7 @@ function ContentPostComposer() {
                 <span className="admin-instagram-avatar"><PlatformIcon size={18} aria-hidden="true"/></span>
                 <strong>The Cricket Lens</strong>
               </div>
-              {readyPhoto ? <img src={readyPhoto.url} alt={selected?.title || 'Post image'} className="admin-instagram-photo"/> : (
+              {selected&&imageMode==='branded'?<canvas ref={graphicRef} width={dims.width} height={dims.height} role="img" aria-label={selected.title+' branded graphic'} style={{display:'block',width:'100%',height:'auto',aspectRatio:dims.width+' / '+dims.height}}/>:readyPhoto ? <img src={readyPhoto.url} alt={selected?.title || 'Post image'} className="admin-instagram-photo"/> : (
                 <div className="admin-instagram-placeholder"><ImageIcon size={25} aria-hidden="true"/>
                   <span>{preparingImage ? 'Preparing your image…' : failedImage || 'Your post image will appear here'}</span>
                 </div>
