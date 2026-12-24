@@ -13,7 +13,7 @@ export const isGuestEmail=(email:string)=>email.endsWith(guestDomain);
 const identitySchema=z.object({name:z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'-]+$/u,'Use a display name, not an email or link'),email:z.email().max(254).transform(v=>v.toLowerCase()).refine(v=>!isGuestEmail(v)),consent:z.literal(true)});
 const tokenSchema=z.string().regex(/^[a-f0-9]{64}$/);
 export const startSchema=identitySchema.extend({action:z.literal('start'),slug:z.string().max(80)});
-export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})]);
+export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)}),z.object({action:z.literal('batch'),token:tokenSchema,answers:z.array(z.object({index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})).min(1).max(20)})]);
 type AttemptRow={guest:boolean;id:string;quiz_slug:string;period:string;questions:Question[];answers:number[];completed_at:Date|null;created_at:Date;deadline_at:Date|null;elapsed_ms:number|null;duration_seconds:number};
 export class QuizRequestError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function limit(key:string,max:number){const sql=database();const rows=await sql<{attempts:number}[]>`INSERT INTO quiz_rate_limits(key,attempts) VALUES(${key},1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN 1 ELSE quiz_rate_limits.attempts+1 END,started_at=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN now() ELSE quiz_rate_limits.started_at END RETURNING attempts`;if(rows[0].attempts>max)throw new QuizRequestError('Too many requests. Try again in 15 minutes.',429)}
@@ -61,8 +61,9 @@ export async function handleQuizRequest(input:unknown,ip:string){
   const now=Date.now();
   const expired=remainingQuizMs(row.deadline_at!,now)===0;
   let answers=row.answers;
-  if(!expired&&data.action==='answer'){
-   try{answers=applyAnswer(row.questions,row.answers,data.index,data.choice)}catch(e){throw new QuizRequestError(e instanceof Error?e.message:'Invalid answer')}
+  if(!expired&&(data.action==='answer'||data.action==='batch')){
+   const items=data.action==='batch'?data.answers:[data];
+   try{for(const item of items)answers=applyAnswer(row.questions,answers,item.index,item.choice)}catch(e){throw new QuizRequestError(e instanceof Error?e.message:'Invalid answer')}
   }
   const done=expired||answers.length===row.questions.length;
   if(done||answers.length!==row.answers.length){
