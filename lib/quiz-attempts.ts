@@ -7,37 +7,54 @@ import {scoreQuiz,challengeDate} from './quizzes';
 import type {Question} from './quizzes';
 import {remainingQuizMs,elapsedQuizMs} from './quiz-timing';
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex');
+const guestDomain='@quiz-guest.invalid';
+export const isGuestEmail=(email:string)=>email.endsWith(guestDomain);
+const identitySchema=z.object({name:z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'-]+$/u,'Use a display name, not an email or link'),email:z.email().max(254).transform(v=>v.toLowerCase()).refine(v=>!isGuestEmail(v)),consent:z.literal(true)});
 const tokenSchema=z.string().regex(/^[a-f0-9]{64}$/);
-export const startSchema=z.object({action:z.literal('start'),slug:z.string().max(80),name:z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'-]+$/u,'Use a display name, not an email or link'),email:z.email().max(254).transform(v=>v.toLowerCase()),consent:z.literal(true)});
-export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})]);
-type AttemptRow={id:string;quiz_slug:string;period:string;questions:Question[];answers:number[];completed_at:Date|null;created_at:Date;deadline_at:Date|null;elapsed_ms:number|null;duration_seconds:number};
+export const startSchema=identitySchema.extend({action:z.literal('start'),slug:z.string().max(80)});
+export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})]);
+type AttemptRow={guest:boolean;id:string;quiz_slug:string;period:string;questions:Question[];answers:number[];completed_at:Date|null;created_at:Date;deadline_at:Date|null;elapsed_ms:number|null;duration_seconds:number};
 export class QuizRequestError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function limit(key:string,max:number){const sql=database();const rows=await sql<{attempts:number}[]>`INSERT INTO quiz_rate_limits(key,attempts) VALUES(${key},1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN 1 ELSE quiz_rate_limits.attempts+1 END,started_at=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN now() ELSE quiz_rate_limits.started_at END RETURNING attempts`;if(rows[0].attempts>max)throw new QuizRequestError('Too many requests. Try again in 15 minutes.',429)}
-function view(row:AttemptRow){return {...attemptView(row.questions,row.answers,!!row.completed_at||row.answers.length===row.questions.length),slug:row.quiz_slug,period:row.period,remainingMs:row.deadline_at&&!row.completed_at?remainingQuizMs(row.deadline_at):0,elapsedMs:row.elapsed_ms,durationSeconds:row.duration_seconds}}
+function view(row:AttemptRow,leaderboardChanged=false){return {guest:row.guest,leaderboardChanged,...attemptView(row.questions,row.answers,!!row.completed_at||row.answers.length===row.questions.length),slug:row.quiz_slug,period:row.period,remainingMs:row.deadline_at&&!row.completed_at?remainingQuizMs(row.deadline_at):0,elapsedMs:row.elapsed_ms,durationSeconds:row.duration_seconds}}
 export async function handleQuizRequest(input:unknown,ip:string){
  const data=requestSchema.parse(input);const sql=database();
- if(data.action==='start'){
-  await limit('start-ip:'+hash(ip),30);await limit('start-email:'+hash(data.email),10);
+ if(data.action==='start'||data.action==='guest-start'){
+  const guest=data.action==='guest-start';
+  await limit('start-ip:'+hash(ip),30);if(data.action==='start')await limit('start-email:'+hash(data.email),10);
   const ranked=await getPlayableQuiz(data.slug);if(!ranked)throw new QuizRequestError('Quiz not found',404);
   const duration=ranked.durationSeconds;
   const token=randomBytes(32).toString('hex');
+  const name=data.action==='start'?data.name:'Guest';const email=data.action==='start'?data.email:hash(token)+guestDomain;
+  if(guest&&Math.random()<0.03)await sql`DELETE FROM quiz_attempts WHERE email LIKE '%@quiz-guest.invalid' AND created_at<now()-interval '2 days'`;
   // Only legacy untimed, unanswered attempts may restart. Timed attempts expose all prompts, so never reset their clock.
-  const rows=await sql<AttemptRow[]>`INSERT INTO quiz_attempts(token_hash,quiz_slug,period,display_name,email,questions,deadline_at,duration_seconds) VALUES(${hash(token)},${data.slug},${ranked.period},${data.name},${data.email},${sql.json(ranked.quiz.questions)},clock_timestamp()+${duration}*interval '1 second',${duration})
+  const rows=await sql<AttemptRow[]>`INSERT INTO quiz_attempts(token_hash,quiz_slug,period,display_name,email,questions,deadline_at,duration_seconds,hidden) VALUES(${hash(token)},${data.slug},${ranked.period},${name},${email},${sql.json(ranked.quiz.questions)},clock_timestamp()+${duration}*interval '1 second',${duration},${guest})
   ON CONFLICT(quiz_slug,period,email) DO UPDATE SET token_hash=excluded.token_hash,display_name=excluded.display_name,questions=excluded.questions,created_at=now(),deadline_at=excluded.deadline_at,duration_seconds=excluded.duration_seconds,elapsed_ms=NULL
   WHERE quiz_attempts.completed_at IS NULL AND quiz_attempts.deadline_at IS NULL AND jsonb_array_length(quiz_attempts.answers)=0 AND quiz_attempts.created_at<now()-interval '30 minutes'
-  RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds`;
+  RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest`;
   if(!rows.length)throw new QuizRequestError('A ranked attempt already exists for this email. Resume it in the original browser. Only one ranked attempt is allowed for each quiz or daily challenge.',409);
   return {token,...view(rows[0])};
  }
  await limit('attempt:'+hash(data.token),120);
+ if(data.action==='claim'){
+  await limit('claim-ip:'+hash(ip),30);await limit('claim-email:'+hash(data.email),10);
+  try{return await sql.begin(async tx=>{
+   const [row]=await tx<AttemptRow[]>`SELECT id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest FROM quiz_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
+   if(!row||!row.completed_at)throw new QuizRequestError('Complete the quiz before joining the leaderboard.',409);
+   if(!row.guest)return view(row);
+   if(row.quiz_slug==='daily'&&row.period!==challengeDate())throw new QuizRequestError('This daily challenge has ended. Play today’s challenge.',409);
+   const [updated]=await tx<AttemptRow[]>`UPDATE quiz_attempts SET display_name=${data.name},email=${data.email},hidden=false WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,false AS guest`;
+   return view(updated,true);
+  })}catch(error){if((error as {code?:string}).code==='23505')throw new QuizRequestError('A ranked result already exists for this email. Only one ranked result is allowed per quiz.',409);throw error}
+ }
  return sql.begin(async tx=>{
-  const rows=await tx<AttemptRow[]>`SELECT id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds FROM quiz_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
+  const rows=await tx<AttemptRow[]>`SELECT id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest FROM quiz_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
   let row=rows[0];if(!row)throw new QuizRequestError('This quiz session was not found.',404);
   if(row.completed_at)return view(row);
   // Existing untimed, unfinished attempts receive a one-time timer when resumed.
   if(!row.deadline_at){
    if(row.quiz_slug==='daily'&&row.period!==challengeDate())throw new QuizRequestError('This daily challenge has ended. Start today’s challenge.',409);
-   const updated=await tx<AttemptRow[]>`UPDATE quiz_attempts SET deadline_at=clock_timestamp()+${row.duration_seconds}*interval '1 second' WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds`;
+   const updated=await tx<AttemptRow[]>`UPDATE quiz_attempts SET deadline_at=clock_timestamp()+${row.duration_seconds}*interval '1 second' WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest`;
    row=updated[0];
   }
   const now=Date.now();
@@ -50,7 +67,7 @@ export async function handleQuizRequest(input:unknown,ip:string){
   if(done||answers.length!==row.answers.length){
    const elapsed=done?elapsedQuizMs(row.deadline_at!,now,row.duration_seconds):null;
    await tx`UPDATE quiz_attempts SET answers=${tx.json(answers)},score=${done?scoreQuiz(row.questions,answers):null},elapsed_ms=${elapsed},completed_at=CASE WHEN ${done} THEN clock_timestamp() ELSE NULL END WHERE id=${row.id}`;
-   return view({...row,answers,elapsed_ms:elapsed,completed_at:done?new Date(now):null});
+   return view({...row,answers,elapsed_ms:elapsed,completed_at:done?new Date(now):null},done&&!row.guest);
   }
   return view(row);
  });
@@ -61,5 +78,5 @@ export async function getLeaderboard(slug:string){
  const sql=database();const rows=await sql<{display_name:string;score:number;rank:number;elapsed_ms:number|null;total:number}[]>`SELECT display_name,score,elapsed_ms,jsonb_array_length(questions)::int AS total,(row_number() OVER(ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id))::int AS rank FROM quiz_attempts WHERE quiz_slug=${slug} AND period=${ranked.period} AND completed_at IS NOT NULL AND hidden=false ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id LIMIT 10`;
  return {slug,period:ranked.period,title:ranked.quiz.title,rows:rows.map(r=>({rank:r.rank,display_name:r.display_name,score:r.score,elapsed_ms:r.elapsed_ms,total:r.total}))};
 }
-export async function adminQuizResults(){const sql=database();return sql<{id:string;quiz_slug:string;period:string;display_name:string;score:number;completed_at:Date;hidden:boolean;elapsed_ms:number|null;total:number}[]>`SELECT id,quiz_slug,period,display_name,score,completed_at,hidden,elapsed_ms,jsonb_array_length(questions)::int AS total FROM quiz_attempts WHERE completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT 200`}
-export async function moderateQuizResult(id:string,hidden:boolean){const sql=database();const rows=await sql`UPDATE quiz_attempts SET hidden=${hidden} WHERE id=${id} AND completed_at IS NOT NULL RETURNING id`;if(!rows.length)throw new QuizRequestError('Result not found',404);return {ok:true}}
+export async function adminQuizResults(){const sql=database();return sql<{id:string;quiz_slug:string;period:string;display_name:string;score:number;completed_at:Date;hidden:boolean;elapsed_ms:number|null;total:number}[]>`SELECT id,quiz_slug,period,display_name,score,completed_at,hidden,elapsed_ms,jsonb_array_length(questions)::int AS total FROM quiz_attempts WHERE completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' ORDER BY completed_at DESC LIMIT 200`}
+export async function moderateQuizResult(id:string,hidden:boolean){const sql=database();const rows=await sql`UPDATE quiz_attempts SET hidden=${hidden} WHERE id=${id} AND completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' RETURNING id`;if(!rows.length)throw new QuizRequestError('Result not found',404);return {ok:true}}

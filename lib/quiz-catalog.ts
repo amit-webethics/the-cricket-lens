@@ -75,7 +75,7 @@ export async function saveCatalog(input:unknown){
 }
 const cachedPublicQuizzes=unstable_cache(async():Promise<Quiz[]>=>{
  const rows=await database()<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE status='published' AND publish_at<=now() AND snapshot IS NOT NULL ORDER BY publish_at DESC,slug`;return rows.map(asQuiz);
-},['quiz-catalog-v2'],{tags:['quiz:catalog'],revalidate:3600});
+},['quiz-catalog-v3'],{tags:['quiz:catalog'],revalidate:3600});
 export async function publicQuizzes():Promise<Quiz[]>{return cachedPublicQuizzes();}
 export async function currentDaily(day=challengeDate()):Promise<Playable|null>{
  daySchema.parse(day);const sql=database();
@@ -88,7 +88,9 @@ export async function currentDaily(day=challengeDate()):Promise<Playable|null>{
   // Preserve the same question set for a challenge already played before migration.
   const [prior]=await tx<{questions:Question[];duration_seconds:number}[]>`SELECT questions,duration_seconds FROM quiz_attempts WHERE quiz_slug='daily' AND period=${day} ORDER BY created_at,id LIMIT 1`;
   const bank=prior?[]:await tx<BankRow[]>`SELECT * FROM quiz_bank WHERE active=true`;
-  const questions=prior?.questions||dailySelection(bank.map(question),day);
+  const recent=prior?[]:await tx<{id:string}[]>`SELECT DISTINCT q->>'id' AS id FROM quiz_daily CROSS JOIN LATERAL jsonb_array_elements(questions) AS q WHERE day<${day}::date AND day>=${day}::date-2`;
+  const recentIds=new Set(recent.map(r=>r.id));const fresh=bank.filter(q=>!recentIds.has(q.id));
+  const questions=prior?.questions||dailySelection((fresh.length>=10?fresh:bank).map(question),day);
   if(questions.length<5)return null;
   const [config]=await tx<{duration_seconds:number}[]>`SELECT duration_seconds FROM quiz_config WHERE slug='daily'`;
   const duration=prior?.duration_seconds??config?.duration_seconds??QUIZ_DURATION_SECONDS;
@@ -109,7 +111,7 @@ export async function previewDaily(day:string){
  if(day<challengeDate())throw new Error('Choose today or a future date to preview a challenge.');
  const bank=await sql<BankRow[]>`SELECT * FROM quiz_bank WHERE active=true`;
  const [config]=await sql<{duration_seconds:number}[]>`SELECT duration_seconds FROM quiz_config WHERE slug='daily'`;
- return {day,questions:dailySelection(bank.map(question),day),durationSeconds:config?.duration_seconds??QUIZ_DURATION_SECONDS,locked:false,manual:false};
+ const recent=await sql<{id:string}[]>`SELECT DISTINCT q->>'id' AS id FROM quiz_daily CROSS JOIN LATERAL jsonb_array_elements(questions) AS q WHERE day<${day}::date AND day>=${day}::date-2`;const ids=new Set(recent.map(r=>r.id));const fresh=bank.filter(q=>!ids.has(q.id));return {day,questions:dailySelection((fresh.length>=10?fresh:bank).map(question),day),durationSeconds:config?.duration_seconds??QUIZ_DURATION_SECONDS,locked:false,manual:false};
 }
 export async function saveDaily(input:unknown){
  const data=dailySaveSchema.parse(input);const sql=database();

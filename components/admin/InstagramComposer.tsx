@@ -16,11 +16,11 @@ function contentUrl(article: Article) {
   return `/${article.kind === 'quiz' ? 'quizzes' : 'articles'}/${encodeURIComponent(article.slug)}/`;
 }
 
-function initialCaption(article?: Article) {
+function initialCaption(article?: Article,platform='instagram') {
   if (!article) return '';
   return [article.title, article.description,
-    article.kind === 'quiz' ? 'Play now — link in bio.' : 'Read the full article on The Cricket Lens.',
-    'https://thecriclens.com' + contentUrl(article),
+    article.kind === 'quiz' ? (platform==='instagram'?'Can you beat your friends? Play now — link in bio or Story link.':'Can you beat your friends? Play now — no sign-up needed.') : 'Read the full article on The Cricket Lens.',
+    'https://thecriclens.com' + contentUrl(article) + '?' + new URLSearchParams({utm_source:platform,utm_medium:'social',utm_campaign:article.kind==='quiz'?'cricket_quizzes':'cricket_articles'}),
     article.kind === 'quiz' ? '#CricketQuiz #Cricket #TheCricLens' : '#Cricket #TheCricLens',
   ].filter(Boolean).join('\n\n').slice(0, 2200);
 }
@@ -65,6 +65,7 @@ function ContentPostComposer() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [articleId, setArticleId] = useState('');
   const [caption, setCaption] = useState('');
+  const [platform,setPlatform]=useState('instagram');
   const [file, setFile] = useState<File | null>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [imageError, setImageError] = useState<{source: PhotoSource; message: string} | null>(null);
@@ -151,7 +152,7 @@ function ContentPostComposer() {
 
   function chooseArticle(id: string) {
     setArticleId(id);
-    setCaption(initialCaption(articles.find(article => article.id === id)));
+    setCaption(initialCaption(articles.find(article => article.id === id),platform));
     setFile(null);
     setUploadError('');
     setNotice('');
@@ -181,7 +182,7 @@ function ContentPostComposer() {
     setNotice('');
     try {
       await navigator.clipboard.writeText(caption);
-      setNotice('Caption copied. Paste it when you create your Instagram post.');
+      setNotice('Caption copied. Paste it into your social post.');
     } catch {
       captionInput.current?.focus();
       captionInput.current?.select();
@@ -221,6 +222,7 @@ function ContentPostComposer() {
                 {selected && <a className="admin-instagram-open" href={contentUrl(selected)} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
               </div>
             </div>
+            <label>Promotion channel<select value={platform} onChange={e=>{setPlatform(e.target.value);setCaption(initialCaption(selected,e.target.value));setNotice('')}}><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="whatsapp">WhatsApp</option></select></label>
             <label>Caption
               <textarea ref={captionInput} value={caption} onChange={event => {setCaption(event.target.value); setNotice('');}} rows={8} maxLength={2200} disabled={!selected} aria-describedby="instagram-character-count"/>
               <small id="instagram-character-count" className="admin-instagram-count">{caption.length} / 2,200 characters</small>
@@ -246,7 +248,7 @@ function ContentPostComposer() {
               </button>
             </div>
             {notice && <p className="admin-help" role="status">{notice}</p>}
-            <p className="admin-help">Open Instagram and attach the downloaded JPG, then paste your caption. No account connection or access token is required.</p>
+            <p className="admin-help">Attach the JPG and paste the caption into your social post. On Instagram, also use the tracked URL in your bio or a Story link sticker. No account connection or access token is required.</p>
           </div>
         </section>
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-preview-title">
@@ -277,9 +279,9 @@ export default function InstagramComposer() {
   const params = useSearchParams();
   const fromArticle = params.get('article');
   const fromQuiz = params.get('quiz');
-  const linkedContent = !!(fromArticle || fromQuiz);
-  const [mode, setMode] = useState<'custom' | 'content'>(linkedContent ? 'content' : 'custom');
-  const [openedContent, setOpenedContent] = useState(linkedContent);
+  
+  const [mode, setMode] = useState<'custom' | 'content'>( 'content' );
+  const [openedContent, setOpenedContent] = useState(true);
 
   useEffect(() => {
     if (fromArticle || fromQuiz) {
@@ -290,7 +292,7 @@ export default function InstagramComposer() {
 
   return <>
     <div className="admin-page-heading">
-      <div><h1>Instagram posts</h1><p>Create and download branded images to share on Instagram yourself.</p></div>
+      <div><h1>Social promotion</h1><p>Download branded cricket posts and tracked captions for Instagram, Facebook and WhatsApp.</p></div>
     </div>
     <div className="admin-page-tabs" role="group" aria-label="Post type">
       <button type="button" className={mode === 'custom' ? 'active' : ''} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom branded post</button>

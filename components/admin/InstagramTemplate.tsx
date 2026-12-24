@@ -117,7 +117,7 @@ function renderTemplate(canvas: HTMLCanvasElement, title: string, message: strin
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   const brand = getComputedStyle(document.body).getPropertyValue('--brand').trim();
-  ctx.clearRect(0, 0, WIDTH, HEIGHT);
+  ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#f6f5f1';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.translate(0,(canvas.height-HEIGHT)/2);
   ctx.fillStyle = '#f6f5f1';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   drawLogo(ctx);
@@ -168,6 +168,7 @@ function renderTemplate(canvas: HTMLCanvasElement, title: string, message: strin
 
 export default function InstagramTemplate() {
   const [title, setTitle] = useState('');
+  const [format,setFormat]=useState<'feed'|'story'>('feed');
   const [message, setMessage] = useState('');
   const [fits, setFits] = useState(true);
   const [error, setError] = useState('');
@@ -182,7 +183,7 @@ export default function InstagramTemplate() {
     // Redraw when the site's Inter font finishes loading.
     void document.fonts?.ready.then(draw);
     return () => { active = false; };
-  }, [title, message]);
+  }, [title, message, format]);
 
   function download() {
     setError('');
@@ -207,6 +208,7 @@ export default function InstagramTemplate() {
     <section className="admin-panel admin-form-panel" aria-labelledby="instagram-template-title">
       <div className="admin-panel-heading"><h2 id="instagram-template-title">Custom branded post</h2></div>
       <div className="admin-fields admin-instagram-fields">
+        <label>Image format<select value={format} onChange={e=>setFormat(e.target.value as 'feed'|'story')}><option value="feed">Feed post (1080 × 1350)</option><option value="story">Story / Reel cover (1080 × 1920)</option></select></label>
         <label>Headline
           <textarea rows={3} maxLength={160} value={title} placeholder="e.g. How well do you know cricket?" onChange={event => {setTitle(event.target.value); setError('');}}/>
           <small className="admin-instagram-count">{title.length} / 160 characters</small>
@@ -225,10 +227,10 @@ export default function InstagramTemplate() {
       </div>
     </section>
     <section className="admin-panel admin-form-panel" aria-labelledby="instagram-template-preview">
-      <div className="admin-panel-heading"><h2 id="instagram-template-preview"><Instagram size={16} aria-hidden="true"/>Image preview</h2><span>1080 × 1350 · JPG</span></div>
+      <div className="admin-panel-heading"><h2 id="instagram-template-preview"><Instagram size={16} aria-hidden="true"/>Image preview</h2><span>1080 × {format==='story'?1920:1350} · JPG</span></div>
       <div className="admin-instagram-preview-body">
         <div className="admin-instagram-preview-card">
-          <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} role="img" aria-label={['The Cricket Lens branded post', title, message].filter(Boolean).join('. ')} style={{display:'block', width:'100%', height:'auto', aspectRatio:'4 / 5'}}>Your browser does not support the image preview.</canvas>
+          <canvas ref={canvasRef} width={WIDTH} height={format==='story'?1920:HEIGHT} role="img" aria-label={['The Cricket Lens branded post', title, message].filter(Boolean).join('. ')} style={{display:'block', width:'100%', height:'auto', aspectRatio:format==='story'?'9 / 16':'4 / 5'}}>Your browser does not support the image preview.</canvas>
         </div>
       </div>
     </section>
