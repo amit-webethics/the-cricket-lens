@@ -7,7 +7,7 @@ import {quizPath} from '../../../lib/quizzes';
 import {absoluteUrl} from '../../../lib/seo';
 import {getPlayableQuiz} from '../../../lib/quiz-catalog';
 export const dynamic='force-dynamic';
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const quiz=(await getPlayableQuiz(slug))?.quiz;if(!quiz)return {title:'Quiz not found',robots:{index:false}};return {title:quiz.title,description:quiz.description,alternates:{canonical:absoluteUrl(quizPath(slug))}}}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const quiz=(await getPlayableQuiz(slug))?.quiz;if(!quiz)return {title:'Quiz not found',robots:{index:false}};const url=absoluteUrl(quizPath(slug));const image=absoluteUrl('/api/quiz-share/'+encodeURIComponent(slug)+'/');return {title:quiz.title,description:quiz.description,alternates:{canonical:url},openGraph:{title:quiz.title,description:quiz.description,url,images:[{url:image,width:1080,height:1350}]},twitter:{card:'summary_large_image',title:quiz.title,description:quiz.description,images:[image]}}}
 export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const playable=await getPlayableQuiz(slug);if(!playable)notFound();const {quiz,durationSeconds:duration}=playable;const date=slug==='daily'?playable.period:undefined;const breadcrumb={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Cricket Quizzes',item:absoluteUrl('/quizzes/')},{'@type':'ListItem',position:2,name:quiz.title,item:absoluteUrl(quizPath(slug))}]};return <main id="main" className="lens-page lens-quiz-entry-page">
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb).replace(/</g,'\\u003c')}}/>
  <nav aria-label="Breadcrumb" className="lens-breadcrumb"><Link className="lens-link" href="/quizzes/">Cricket quizzes</Link><span aria-hidden="true"> / </span><span aria-current="page">{quiz.title}</span></nav>
@@ -26,7 +26,7 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){con
    </div>
    <section className="lens-quiz-entry-guide" aria-labelledby="quiz-guide-title">
     <h2 id="quiz-guide-title">How to play</h2>
-    <ol><li>Enter your display name and email to start.</li><li>Choose an answer to move immediately to the next question. Answers cannot be changed.</li><li>Answer as many questions as you can in {duration} seconds. Your score is submitted automatically.</li></ol>
+    <ol><li>Start without signing up.</li><li>Choose an answer to move immediately to the next question. Answers cannot be changed.</li><li>Answer as many questions as you can in {duration} seconds. Your score is calculated automatically. You can then choose to join the leaderboard.</li></ol>
     <p className="lens-quiz-rule"><ShieldCheck size={19} aria-hidden="true"/><span>One ranked attempt per email {date?'per day':'for this quiz'}. Your name and score are public; your email remains private.</span></p>
     <Link className="lens-link" href="/quizzes/leaderboard/">View the cricket leaderboard <ArrowRight size={16}/></Link>
    </section>

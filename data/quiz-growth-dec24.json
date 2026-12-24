@@ -1,0 +1,392 @@
+[
+  {
+    "prompt": "In which year was the first Women's Cricket World Cup held?",
+    "options": [
+      "1975",
+      "1973",
+      "1978",
+      "1982"
+    ],
+    "correct": 1,
+    "category": "Women's Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Who topped the 1973 Women's World Cup standings to become champions?",
+    "options": [
+      "Australia",
+      "India",
+      "New Zealand",
+      "England"
+    ],
+    "correct": 3,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Which Indian city hosted the deciding match of the 1978 Women's World Cup?",
+    "options": [
+      "Hyderabad",
+      "Mumbai",
+      "Delhi",
+      "Kolkata"
+    ],
+    "correct": 0,
+    "category": "Women's Cricket",
+    "difficulty": "hard",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Who scored an unbeaten 229 against Denmark at the 1997 Women's World Cup?",
+    "options": [
+      "Karen Rolton",
+      "Debbie Hockley",
+      "Belinda Clark",
+      "Charlotte Edwards"
+    ],
+    "correct": 2,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Which team won the 2000 Women's World Cup on home soil?",
+    "options": [
+      "Australia",
+      "New Zealand",
+      "England",
+      "India"
+    ],
+    "correct": 1,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "In which country did India first reach a Women's ODI World Cup final in 2005?",
+    "options": [
+      "England",
+      "New Zealand",
+      "India",
+      "South Africa"
+    ],
+    "correct": 3,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Which batter scored an unbeaten 107 for Australia in the 2005 Women's World Cup final?",
+    "options": [
+      "Karen Rolton",
+      "Belinda Clark",
+      "Ellyse Perry",
+      "Meg Lanning"
+    ],
+    "correct": 0,
+    "category": "Women's Cricket",
+    "difficulty": "hard",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Who scored 171 not out in India's 2017 Women's World Cup semi-final against Australia?",
+    "options": [
+      "Mithali Raj",
+      "Smriti Mandhana",
+      "Harmanpreet Kaur",
+      "Deepti Sharma"
+    ],
+    "correct": 2,
+    "category": "Women's Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Which England bowler took six wickets in the 2017 Women's World Cup final?",
+    "options": [
+      "Katherine Sciver-Brunt",
+      "Anya Shrubsole",
+      "Sophie Ecclestone",
+      "Heather Knight"
+    ],
+    "correct": 1,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "Who made 170 against England in the 2022 Women's World Cup final?",
+    "options": [
+      "Beth Mooney",
+      "Meg Lanning",
+      "Ellyse Perry",
+      "Alyssa Healy"
+    ],
+    "correct": 3,
+    "category": "Women's Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/news/from-1973-2025-an-historic-look-at-the-women-s-world-cup"
+  },
+  {
+    "prompt": "At which ground did India win the men's 2011 ODI World Cup?",
+    "options": [
+      "Wankhede Stadium",
+      "Eden Gardens",
+      "M. A. Chidambaram Stadium",
+      "M. Chinnaswamy Stadium"
+    ],
+    "correct": 0,
+    "category": "Indian Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/news/dhoni-gambhir-lead-india-to-the-cup-that-counts"
+  },
+  {
+    "prompt": "What was MS Dhoni's unbeaten score in the 2011 men's ODI World Cup final?",
+    "options": [
+      "79",
+      "97",
+      "91",
+      "101"
+    ],
+    "correct": 2,
+    "category": "Indian Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/news/dhoni-gambhir-lead-india-to-the-cup-that-counts"
+  },
+  {
+    "prompt": "Which Indian all-rounder received the 2011 men's ODI World Cup Player of the Tournament award?",
+    "options": [
+      "Zaheer Khan",
+      "Yuvraj Singh",
+      "Virat Kohli",
+      "Harbhajan Singh"
+    ],
+    "correct": 1,
+    "category": "Indian Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/news/yuvraj-named-as-icc-cwc-2011-player-of-the-tournament"
+  },
+  {
+    "prompt": "How many wickets did Yuvraj Singh take at the 2011 men's ODI World Cup?",
+    "options": [
+      "10",
+      "12",
+      "18",
+      "15"
+    ],
+    "correct": 3,
+    "category": "Indian Cricket",
+    "difficulty": "hard",
+    "source": "https://www.icc-cricket.com/news/yuvraj-named-as-icc-cwc-2011-player-of-the-tournament"
+  },
+  {
+    "prompt": "Which team did India defeat in the 2024 men's T20 World Cup final?",
+    "options": [
+      "South Africa",
+      "Australia",
+      "England",
+      "New Zealand"
+    ],
+    "correct": 0,
+    "category": "Indian Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/tournaments/t20cricketworldcup/news/live-india-and-south-africa-face-off-in-t20-world-cup-final"
+  },
+  {
+    "prompt": "By what margin did India win the 2024 men's T20 World Cup final?",
+    "options": [
+      "Five runs",
+      "Nine runs",
+      "Seven runs",
+      "Ten runs"
+    ],
+    "correct": 2,
+    "category": "Indian Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/tournaments/t20cricketworldcup/news/live-india-and-south-africa-face-off-in-t20-world-cup-final"
+  },
+  {
+    "prompt": "How many runs did Virat Kohli score in the 2024 men's T20 World Cup final?",
+    "options": [
+      "64",
+      "76",
+      "82",
+      "91"
+    ],
+    "correct": 1,
+    "category": "Indian Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/tournaments/t20cricketworldcup/news/live-india-and-south-africa-face-off-in-t20-world-cup-final"
+  },
+  {
+    "prompt": "Which team did India beat in the 2025 men's Champions Trophy final?",
+    "options": [
+      "Pakistan",
+      "Australia",
+      "South Africa",
+      "New Zealand"
+    ],
+    "correct": 3,
+    "category": "Indian Cricket",
+    "difficulty": "easy",
+    "source": "https://www.icc-cricket.com/media-releases/rohit-leads-india-to-icc-men-s-champions-trophy-glory"
+  },
+  {
+    "prompt": "Which Indian player struck the winning runs in the 2025 men's Champions Trophy final?",
+    "options": [
+      "Ravindra Jadeja",
+      "KL Rahul",
+      "Hardik Pandya",
+      "Shreyas Iyer"
+    ],
+    "correct": 0,
+    "category": "Indian Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/media-releases/rohit-leads-india-to-icc-men-s-champions-trophy-glory"
+  },
+  {
+    "prompt": "How many wickets did India have in hand when it won the 2025 men's Champions Trophy final?",
+    "options": [
+      "Three",
+      "Five",
+      "Four",
+      "Six"
+    ],
+    "correct": 2,
+    "category": "Indian Cricket",
+    "difficulty": "medium",
+    "source": "https://www.icc-cricket.com/media-releases/rohit-leads-india-to-icc-men-s-champions-trophy-glory"
+  },
+  {
+    "prompt": "Which city hosted the 2011 IPL final?",
+    "options": [
+      "Mumbai",
+      "Chennai",
+      "Kolkata",
+      "Bengaluru"
+    ],
+    "correct": 1,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Who were Mumbai Indians' opponents in the 2013 IPL final?",
+    "options": [
+      "Rajasthan Royals",
+      "Kings XI Punjab",
+      "Royal Challengers Bangalore",
+      "Chennai Super Kings"
+    ],
+    "correct": 3,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Which team finished second in the 2014 IPL season?",
+    "options": [
+      "Kings XI Punjab",
+      "Mumbai Indians",
+      "Rajasthan Royals",
+      "Delhi Daredevils"
+    ],
+    "correct": 0,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "How many runs separated Mumbai Indians and Chennai Super Kings in the 2015 IPL final?",
+    "options": [
+      "23",
+      "27",
+      "41",
+      "58"
+    ],
+    "correct": 2,
+    "category": "IPL",
+    "difficulty": "hard",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Which team lost to Chennai Super Kings in the 2018 IPL final?",
+    "options": [
+      "Rajasthan Royals",
+      "Sunrisers Hyderabad",
+      "Kolkata Knight Riders",
+      "Mumbai Indians"
+    ],
+    "correct": 1,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Which franchise reached the IPL final against Mumbai Indians in 2020?",
+    "options": [
+      "Kolkata Knight Riders",
+      "Rajasthan Royals",
+      "Chennai Super Kings",
+      "Delhi Capitals"
+    ],
+    "correct": 3,
+    "category": "IPL",
+    "difficulty": "easy",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Who lost the 2021 IPL final to Chennai Super Kings?",
+    "options": [
+      "Kolkata Knight Riders",
+      "Sunrisers Hyderabad",
+      "Mumbai Indians",
+      "Punjab Kings"
+    ],
+    "correct": 0,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "In which city did Chennai Super Kings win the 2023 IPL final?",
+    "options": [
+      "Dubai",
+      "Chennai",
+      "Ahmedabad",
+      "Hyderabad"
+    ],
+    "correct": 2,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "Which team lost the 2024 IPL final to Kolkata Knight Riders?",
+    "options": [
+      "Gujarat Titans",
+      "Sunrisers Hyderabad",
+      "Royal Challengers Bengaluru",
+      "Rajasthan Royals"
+    ],
+    "correct": 1,
+    "category": "IPL",
+    "difficulty": "easy",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  },
+  {
+    "prompt": "What was Royal Challengers Bengaluru's winning margin in the 2025 IPL final?",
+    "options": [
+      "One run",
+      "Eight runs",
+      "Five wickets",
+      "Six runs"
+    ],
+    "correct": 3,
+    "category": "IPL",
+    "difficulty": "medium",
+    "source": "https://indianexpress.com/article/sports/ipl/ipl-full-list-winners-rcb-vs-pbks-final-indian-premier-league-10045237/"
+  }
+]

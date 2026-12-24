@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {Timer} from 'lucide-react';
+import {quizEvent} from '../lib/quiz-analytics';
 import QuizResultCard from './QuizResultCard';
 import type {PracticeSettings} from '../lib/quiz-practice-rules';
 type Question={id:string;prompt:string;options:string[]};
@@ -13,8 +14,8 @@ export default function QuickPlayPlayer({settings}:{settings:PracticeSettings}){
  const heading=useRef<HTMLHeadingElement>(null);
  const sharePath='/quizzes/quick-play/?'+new URLSearchParams({category:settings.category,difficulty:settings.difficulty,count:String(settings.count),time:String(settings.time)});
  function clock(){const next=Date.now()+settings.time*1000;deadlineRef.current=next;setDeadline(next);setSeconds(settings.time)}
- async function start(){if(running.current)return;running.current=true;setBusy(true);setError('');try{const data=await request<{token:string;questions:Question[]}>({action:'start',...settings});token.current=data.token;answers.current=[];cursor.current=0;setIndex(0);setResult(null);setQuestions(data.questions);clock()}catch(e){setError(e instanceof Error?e.message:'Unable to start')}finally{running.current=false;setBusy(false)}}
- async function finish(){if(running.current||!token.current)return;running.current=true;setBusy(true);setError('');try{setResult(await request<Result>({action:'finish',token:token.current,answers:answers.current}))}catch(e){setError(e instanceof Error?e.message:'Unable to submit')}finally{running.current=false;setBusy(false)}}
+ async function start(){if(running.current)return;running.current=true;setBusy(true);setError('');try{const data=await request<{token:string;questions:Question[]}>({action:'start',...settings});token.current=data.token;answers.current=[];cursor.current=0;setIndex(0);setResult(null);setQuestions(data.questions);clock();quizEvent('quiz_start','quick-play',{category:settings.category,mode:'practice'})}catch(e){setError(e instanceof Error?e.message:'Unable to start')}finally{running.current=false;setBusy(false)}}
+ async function finish(){if(running.current||!token.current)return;running.current=true;setBusy(true);setError('');try{const completed=await request<Result>({action:'finish',token:token.current,answers:answers.current});setResult(completed);quizEvent('quiz_complete','quick-play',{score:completed.score,total:completed.total,mode:'practice'})}catch(e){setError(e instanceof Error?e.message:'Unable to submit')}finally{running.current=false;setBusy(false)}}
  function advance(choice:number|null,expected:number){if(expected!==cursor.current||expected>=questions.length)return;const answer=Date.now()>=deadlineRef.current?null:choice;answers.current.push(answer);cursor.current++;setIndex(cursor.current);if(cursor.current===questions.length){setDeadline(0);void finish()}else clock()}
  useEffect(()=>{if(!deadline||index>=questions.length||result)return;const current=index;function tick(){const left=Math.max(0,deadline-Date.now());setSeconds(Math.ceil(left/1000));if(!left)advance(null,current)}tick();const timer=window.setInterval(tick,100);return()=>window.clearInterval(timer)},[deadline,index,questions.length,result]);
  useEffect(()=>{if(index>0)heading.current?.focus()},[index]);

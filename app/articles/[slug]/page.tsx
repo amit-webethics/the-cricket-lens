@@ -1,3 +1,4 @@
+import QuizPromotion from '../../../components/QuizPromotion';
 import {storyMetadata,storyJsonLd} from '../../../lib/seo';
 import DetailRecentSidebar from '../../../components/DetailRecentSidebar';
 import ArticleShare from '../../../components/ArticleShare';
@@ -60,7 +61,7 @@ export default async function Article({params}:{params:Promise<{slug:string}>}){
         {a.sections.map((s,i)=><section id={`section-${i}`} key={i}><h2>{s.heading}</h2>{s.body.map((p,n)=><ArticleBodyBlock key={n} text={p} heading={s.heading}/>)}{s.image&&<figure className="article-image article-section-image"><img className="article-cover" src={s.image.url} alt={s.image.alt} loading="lazy"/><PhotoCredit credit={s.image.credit}/></figure>}</section>)}
         {a.correctionNote&&<div className="draft-notice"><b>Update / correction</b><p>{a.correctionNote}</p><small>Updated {a.updatedAt?new Date(a.updatedAt).toLocaleDateString('en-IN'):''}</small></div>}
         {a.scorecard&&<div className="article-score-action"><Link className="scorecard-link" href={`/scorecards/${a.slug}/`}>View full scorecard <ArrowUpRight size={16}/></Link></div>}
-        <div className="article-end">● <span>THE CRICKET LENS</span></div>
+        {!a.label&&<QuizPromotion/>}<div className="article-end">● <span>THE CRICKET LENS</span></div>
         <RelatedStories stories={related} authorBio={a.authorBio}/>
       </div>{groupStories.length>0
         ? <aside className="detail-right-sidebar article-group-sidebar" aria-labelledby="article-group-title">

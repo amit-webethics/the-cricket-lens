@@ -10,7 +10,7 @@ const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const inputSchema=z.discriminatedUnion('action',[practiceSettings.extend({action:z.literal('start')}),z.object({action:z.literal('finish'),token:z.string().regex(/^[a-f0-9]{64}$/),answers:z.array(z.number().int().min(0).max(3).nullable()).min(5).max(20)})]);
 const cachedPracticeCategories=unstable_cache(async()=>{
  return database()<{category:string;count:number}[]>`SELECT category,count(*)::int AS count FROM quiz_bank WHERE active=true GROUP BY category ORDER BY category`;
-},['quiz-practice-categories-v2'],{tags:['quiz:catalog'],revalidate:86400});
+},['quiz-practice-categories-v3'],{tags:['quiz:catalog'],revalidate:86400});
 export async function practiceCategories(){return cachedPracticeCategories();}
 export async function handlePractice(input:unknown,ip:string){
  const data=inputSchema.parse(input);const sql=database();
