@@ -6,14 +6,16 @@ import {getPlayableQuiz} from './quiz-catalog';
 import {scoreQuiz,challengeDate} from './quizzes';
 import type {Question} from './quizzes';
 import {quizWeek} from './quiz-week';
+import {playerIdentity,OVERALL_RANKING_SQL} from './quiz-hub-rules';
 import {remainingQuizMs,elapsedQuizMs} from './quiz-timing';
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex');
 const guestDomain='@quiz-guest.invalid';
 export const isGuestEmail=(email:string)=>email.endsWith(guestDomain);
-const identitySchema=z.object({name:z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'-]+$/u,'Use a display name, not an email or link'),email:z.email().max(254).transform(v=>v.toLowerCase()).refine(v=>!isGuestEmail(v)),consent:z.literal(true)});
+const nameSchema=z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'-]+$/u,'Use a display name, not an email or link');
+const identitySchema=z.object({name:nameSchema,email:z.email().max(254).transform(v=>v.toLowerCase()).refine(v=>!isGuestEmail(v)&&!v.endsWith('@quiz-player.invalid')),consent:z.literal(true)});
 const tokenSchema=z.string().regex(/^[a-f0-9]{64}$/);
 export const startSchema=identitySchema.extend({action:z.literal('start'),slug:z.string().max(80)});
-export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)}),z.object({action:z.literal('batch'),token:tokenSchema,answers:z.array(z.object({index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})).min(1).max(20)})]);
+export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('claim-player'),token:tokenSchema,name:nameSchema,playerId:tokenSchema,consent:z.literal(true)}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)}),z.object({action:z.literal('batch'),token:tokenSchema,answers:z.array(z.object({index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})).min(1).max(20)})]);
 type AttemptRow={guest:boolean;id:string;quiz_slug:string;period:string;questions:Question[];answers:number[];completed_at:Date|null;created_at:Date;deadline_at:Date|null;elapsed_ms:number|null;duration_seconds:number};
 export class QuizRequestError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function limit(key:string,max:number){const sql=database();const rows=await sql<{attempts:number}[]>`INSERT INTO quiz_rate_limits(key,attempts) VALUES(${key},1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN 1 ELSE quiz_rate_limits.attempts+1 END,started_at=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN now() ELSE quiz_rate_limits.started_at END RETURNING attempts`;if(rows[0].attempts>max)throw new QuizRequestError('Too many requests. Try again in 15 minutes.',429)}
@@ -37,16 +39,17 @@ export async function handleQuizRequest(input:unknown,ip:string){
   return {token,...view(rows[0])};
  }
  await limit('attempt:'+hash(data.token),120);
- if(data.action==='claim'){
-  await limit('claim-ip:'+hash(ip),30);await limit('claim-email:'+hash(data.email),10);
+ if(data.action==='claim'||data.action==='claim-player'){
+  const identity=data.action==='claim-player'?playerIdentity(data.playerId):data.email;
+  await limit('claim-ip:'+hash(ip),30);await limit('claim-email:'+hash(identity),10);
   try{return await sql.begin(async tx=>{
    const [row]=await tx<AttemptRow[]>`SELECT id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest FROM quiz_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
    if(!row||!row.completed_at)throw new QuizRequestError('Complete the quiz before joining the leaderboard.',409);
    if(!row.guest)return view(row);
    if(row.quiz_slug==='daily'&&row.period!==challengeDate())throw new QuizRequestError('This daily challenge has ended. Play today’s challenge.',409);
-   const [updated]=await tx<AttemptRow[]>`UPDATE quiz_attempts SET display_name=${data.name},email=${data.email},hidden=false WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,false AS guest`;
+   const [updated]=await tx<AttemptRow[]>`UPDATE quiz_attempts SET display_name=${data.name},email=${identity},hidden=false WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,false AS guest`;
    return view(updated,true);
-  })}catch(error){if((error as {code?:string}).code==='23505')throw new QuizRequestError('A ranked result already exists for this email. Only one ranked result is allowed per quiz.',409);throw error}
+  })}catch(error){if((error as {code?:string}).code==='23505')throw new QuizRequestError('A ranked result already exists for this player. Only one ranked result is allowed per quiz or daily challenge.',409);throw error}
  }
  return sql.begin(async tx=>{
   const rows=await tx<AttemptRow[]>`SELECT id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest FROM quiz_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
@@ -74,8 +77,12 @@ export async function handleQuizRequest(input:unknown,ip:string){
   return view(row);
  });
 }
-export type LeaderboardRow={display_name:string;score:number;rank:number;elapsed_ms:number|null;total:number};
+export type LeaderboardRow={display_name:string;score:number;rank:number;elapsed_ms?:number|null;total:number;quizzes_played?:number};
 export async function getLeaderboard(slug:string){
+ if(slug==='overall'){
+  const rows=await database().unsafe<LeaderboardRow[]>(OVERALL_RANKING_SQL);
+  return {slug,period:'all-time',title:'Overall Cricket Leaderboard',rows};
+ }
  if(slug==='weekly'){
   const week=quizWeek(challengeDate());
   const rows=await database()<LeaderboardRow[]>`WITH totals AS (SELECT email,(array_agg(display_name ORDER BY completed_at DESC,id DESC))[1] AS display_name,sum(score)::int AS score,sum(jsonb_array_length(questions))::int AS total,CASE WHEN count(elapsed_ms)=count(*) THEN sum(elapsed_ms)::int ELSE NULL END AS elapsed_ms,max(completed_at) AS last_play FROM quiz_attempts WHERE quiz_slug='daily' AND period>=${week.start} AND period<=${week.end} AND completed_at IS NOT NULL AND hidden=false AND email NOT LIKE '%@quiz-guest.invalid' GROUP BY email) SELECT display_name,score,total,elapsed_ms,row_number() OVER(ORDER BY score DESC,elapsed_ms ASC NULLS LAST,last_play,email)::int AS rank FROM totals ORDER BY score DESC,elapsed_ms ASC NULLS LAST,last_play,email LIMIT 10`;

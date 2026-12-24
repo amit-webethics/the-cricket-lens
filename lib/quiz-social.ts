@@ -17,4 +17,4 @@ export async function liveQuizSocialItem(slug:string,date?:string){
  if(slug==='daily'&&date&&date!==challengeDate())return null;
  const item=await getPlayableQuiz(slug);return item?liveSocial(item.quiz,slug==='daily'?item.period:undefined):null;
 }
-export async function liveQuizSocialItems(){const [daily,quizzes]=await Promise.all([currentDaily(),publicQuizzes()]);return [...(daily?[liveSocial(daily.quiz,daily.period)]:[]),...quizzes.map(q=>liveSocial(q))]}
+export async function liveQuizSocialItems(){const [daily,rapid,quizzes]=await Promise.all([currentDaily(),getPlayableQuiz('quick-play'),publicQuizzes()]);return [...(daily?[liveSocial(daily.quiz,daily.period)]:[]),...(rapid?[liveSocial(rapid.quiz)]:[]),...quizzes.map(q=>liveSocial(q))]}

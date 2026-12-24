@@ -1,10 +1,8 @@
 import type {Metadata} from 'next';
-import Link from 'next/link';
-import QuickPlayPlayer from '../../../components/QuickPlayPlayer';
-import {practiceSettings} from '../../../lib/quiz-practice-rules';
+import {notFound} from 'next/navigation';
+import QuizEntry from '../../../components/QuizEntry';
+import {getPlayableQuiz} from '../../../lib/quiz-catalog';
 import {absoluteUrl} from '../../../lib/seo';
-export const metadata:Metadata={title:'Rapid Fire Cricket Quiz – Quick Play',description:'Play a fast, free cricket trivia round. Pick your topic, difficulty and time per question.',alternates:{canonical:absoluteUrl('/quizzes/quick-play/')}};
-export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
- const raw=await searchParams;const parsed=practiceSettings.safeParse({category:raw.category||'Mixed',difficulty:raw.difficulty||'mixed',count:Number(raw.count||10),time:Number(raw.time||20)});
- return <main id="main" className="lens-page lens-quiz-hub"><nav className="lens-breadcrumb"><Link className="lens-link" href="/quizzes/">Cricket quizzes</Link> / Rapid fire</nav><h1>Rapid-fire cricket quiz</h1>{parsed.success?<QuickPlayPlayer settings={parsed.data}/>:<p>Invalid quiz settings. <Link href="/quizzes/">Choose your settings again.</Link></p>}</main>
-}
+export const dynamic='force-dynamic';
+export const metadata:Metadata={title:'Rapid Fire Cricket Quiz',description:'Play ten mixed cricket questions in 40 seconds and join the cricket leaderboard.',alternates:{canonical:absoluteUrl('/quizzes/quick-play/')},openGraph:{title:'Rapid Fire Cricket Quiz',description:'Ten questions. 40 seconds. Can you beat the clock?',url:absoluteUrl('/quizzes/quick-play/'),images:[{url:absoluteUrl('/api/quiz-share/quick-play/'),width:1080,height:1350}]},twitter:{card:'summary_large_image',images:[absoluteUrl('/api/quiz-share/quick-play/')]}};
+export default async function Page(){const playable=await getPlayableQuiz('quick-play');if(!playable)notFound();return <QuizEntry playable={playable}/>}
