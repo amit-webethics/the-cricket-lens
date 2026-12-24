@@ -8,6 +8,7 @@ import Footer from './Footer';
 const containerId='GTM-MWP8XKT2';
 const tagManagerBootstrap=`
 (function(w,d,s,l,i){
+  try { if (w.localStorage.getItem('criclens-exclude-analytics') === '1') return; } catch (_) {}
   w[l]=w[l]||[];
   w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
   var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';

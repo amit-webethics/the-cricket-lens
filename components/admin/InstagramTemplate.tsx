@@ -5,6 +5,17 @@ import {Download, Instagram} from 'lucide-react';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
+// Standalone social teasers are deliberately separate from ranked quiz questions.
+// Facts verified against https://www.icc-cricket.com/media-releases/memory-lane-how-the-icc-mens-t20-world-cups-have-been-won
+const teasers=[
+ {question:'Who took 3/9 in the 2012 men’s T20 World Cup final?',choices:['Sunil Narine','Dwayne Bravo','Ravi Rampaul','Andre Russell'],answer:'Sunil Narine'},
+ {question:'Which batter scored 85 not out in the 2016 men’s T20 World Cup final?',choices:['Carlos Brathwaite','Chris Gayle','Marlon Samuels','Darren Sammy'],answer:'Marlon Samuels'},
+ {question:'Who hit 54 not out in the 2009 men’s T20 World Cup final?',choices:['Younis Khan','Shoaib Malik','Kamran Akmal','Shahid Afridi'],answer:'Shahid Afridi'},
+ {question:'Which city hosted the final of the 2010 men’s T20 World Cup?',choices:['Kingston','Bridgetown','Gros Islet','Port of Spain'],answer:'Bridgetown'},
+ {question:'Which team did Pakistan defeat in the 2009 men’s T20 World Cup final?',choices:['India','England','Sri Lanka','Australia'],answer:'Sri Lanka'},
+ {question:'Who scored 85 for New Zealand in the 2021 men’s T20 World Cup final?',choices:['Martin Guptill','Daryl Mitchell','Devon Conway','Kane Williamson'],answer:'Kane Williamson'},
+ {question:'Which nation defeated England on the last ball of the 2009 men’s T20 World Cup opener?',choices:['Netherlands','Ireland','Scotland','South Africa'],answer:'Netherlands'}
+];
 const FONT = 'Inter, Arial, sans-serif';
 const DARK = '#142a33';
 const RED = '#c71932';
@@ -168,6 +179,9 @@ function renderTemplate(canvas: HTMLCanvasElement, title: string, message: strin
 
 export default function InstagramTemplate() {
   const [title, setTitle] = useState('');
+  const [teaserIndex,setTeaserIndex]=useState(-1);const [copyNotice,setCopyNotice]=useState('');
+  function loadTeaser(){const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const start=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);const i=teaserIndex<0?(Number.isFinite(start)?start%teasers.length:0):(teaserIndex+1)%teasers.length;const teaser=teasers[i];setTeaserIndex(i);setTitle(teaser.question);setMessage(teaser.choices.map((option,n)=>String.fromCharCode(65+n)+'. '+option).join('\n')+'\n\nPlay the full quiz at thecriclens.com');setError('');setCopyNotice('')}
+  async function copyTeaserCaption(platform:'instagram'|'facebook'){const url='https://thecriclens.com/quizzes/daily/?utm_source='+platform+'&utm_medium=social&utm_campaign=daily_quiz';try{await navigator.clipboard.writeText([title,message,platform==='instagram'?'Comment your answer and play today’s quiz via the link in bio or Story.':'Comment your answer and play today’s full quiz:',url,'#CricketQuiz #TheCricketLens #Cricket'].join('\n\n'));setCopyNotice('Caption copied.')}catch{setCopyNotice('Clipboard unavailable. Copy the text manually.')}}
   const [format,setFormat]=useState<'feed'|'story'>('feed');
   const [message, setMessage] = useState('');
   const [fits, setFits] = useState(true);
@@ -208,6 +222,9 @@ export default function InstagramTemplate() {
     <section className="admin-panel admin-form-panel" aria-labelledby="instagram-template-title">
       <div className="admin-panel-heading"><h2 id="instagram-template-title">Custom branded post</h2></div>
       <div className="admin-fields admin-instagram-fields">
+        <div className="admin-button-row"><button type="button" className="admin-primary" onClick={loadTeaser}>{teaserIndex<0?'Generate today’s quiz teaser':'Generate another teaser'}</button>{teaserIndex>=0&&<button type="button" className="admin-secondary" onClick={()=>setCopyNotice('Answer: '+teasers[teaserIndex].answer)}>Show answer (admin only)</button>}</div>
+        {teaserIndex>=0&&<div className="admin-button-row"><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('instagram')}>Copy Instagram caption</button><button type="button" className="admin-secondary" onClick={()=>void copyTeaserCaption('facebook')}>Copy Facebook caption</button></div>}
+        {copyNotice&&<p role="status" className="admin-help">{copyNotice}</p>}
         <label>Image format<select value={format} onChange={e=>setFormat(e.target.value as 'feed'|'story')}><option value="feed">Feed post (1080 × 1350)</option><option value="story">Story / Reel cover (1080 × 1920)</option></select></label>
         <label>Headline
           <textarea rows={3} maxLength={160} value={title} placeholder="e.g. How well do you know cricket?" onChange={event => {setTitle(event.target.value); setError('');}}/>

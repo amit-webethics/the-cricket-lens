@@ -282,6 +282,9 @@ export default function InstagramComposer() {
   
   const [mode, setMode] = useState<'custom' | 'content'>( 'content' );
   const [openedContent, setOpenedContent] = useState(true);
+  const [excludeTests,setExcludeTests]=useState(false);const [trackingNotice,setTrackingNotice]=useState('');
+  useEffect(()=>{try{setExcludeTests(localStorage.getItem('criclens-exclude-analytics')==='1')}catch{}},[]);
+  function changeTracking(value:boolean){try{if(value)localStorage.setItem('criclens-exclude-analytics','1');else localStorage.removeItem('criclens-exclude-analytics');setExcludeTests(value);setTrackingNotice('Saved for this browser. Reload open public website tabs for the setting to take effect.')}catch{setTrackingNotice('Browser storage is unavailable. The change was not saved.')}}
 
   useEffect(() => {
     if (fromArticle || fromQuiz) {
@@ -294,6 +297,7 @@ export default function InstagramComposer() {
     <div className="admin-page-heading">
       <div><h1>Social promotion</h1><p>Download branded cricket posts and tracked captions for Instagram, Facebook and WhatsApp.</p></div>
     </div>
+    <section className="admin-panel admin-form-panel" style={{padding:16,marginBottom:16}}><label style={{display:'flex',gap:10,alignItems:'center'}}><input type="checkbox" checked={excludeTests} onChange={e=>changeTracking(e.target.checked)}/> Exclude this browser’s website tests from analytics</label><p className="admin-help">Applies to new page loads in this browser only. Existing Analytics reports are unchanged.</p>{trackingNotice&&<p role="status" className="admin-help">{trackingNotice}</p>}</section>
     <div className="admin-page-tabs" role="group" aria-label="Post type">
       <button type="button" className={mode === 'custom' ? 'active' : ''} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom branded post</button>
       <button type="button" className={mode === 'content' ? 'active' : ''} aria-pressed={mode === 'content'} onClick={() => {setMode('content'); setOpenedContent(true);}}>Article or quiz post</button>
