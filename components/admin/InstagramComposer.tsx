@@ -2,28 +2,16 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import {Copy, Download, ExternalLink, Image as ImageIcon, Instagram, Upload} from 'lucide-react';
+import {Copy, Download, ExternalLink, Facebook, Image as ImageIcon, Instagram, MessageCircle, Upload} from 'lucide-react';
 import {api} from './AdminShell';
 import InstagramTemplate from './InstagramTemplate';
+import {FACEBOOK_PAGE_COMPOSER, promotionCaption, promotionChannel, promotionPath, type PromotionChannel, type PromotionItem} from '../../lib/social-promotion';
 
-type Article = {id: string; title: string; slug: string; description: string; cover: string; kind?: 'quiz'; date?: string};
+type Article = PromotionItem;
 type PhotoSource = string | File;
 type Photo = {source: PhotoSource; url: string; width: number; height: number};
 const maxBytes = 20 * 1024 * 1024;
 const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-
-function contentUrl(article: Article) {
-  return `/${article.kind === 'quiz' ? 'quizzes' : 'articles'}/${encodeURIComponent(article.slug)}/`;
-}
-
-function initialCaption(article?: Article,platform='instagram') {
-  if (!article) return '';
-  return [article.title, article.description,
-    article.kind === 'quiz' ? (platform==='instagram'?'Can you beat your friends? Play now — link in bio or Story link.':'Can you beat your friends? Play now — no sign-up needed.') : 'Read the full article on The Cricket Lens.',
-    'https://thecriclens.com' + contentUrl(article) + '?' + new URLSearchParams({utm_source:platform,utm_medium:'social',utm_campaign:article.kind==='quiz'?'cricket_quizzes':'cricket_articles'}),
-    article.kind === 'quiz' ? '#CricketQuiz #Cricket #TheCricLens' : '#Cricket #TheCricLens',
-  ].filter(Boolean).join('\n\n').slice(0, 2200);
-}
 
 // Images are decoded locally, and non-JPEG covers are converted to a
 // downloadable JPEG. No image is uploaded or written to the media library.
@@ -62,10 +50,13 @@ function ContentPostComposer() {
   const params = useSearchParams();
   const fromArticle = params.get('article');
   const fromQuiz = params.get('quiz');
+  const fromNews = params.get('news');
+  const requestedPlatform = promotionChannel(params.get('platform'));
   const [articles, setArticles] = useState<Article[]>([]);
   const [articleId, setArticleId] = useState('');
   const [caption, setCaption] = useState('');
-  const [platform,setPlatform]=useState('instagram');
+  const [platform, setPlatform] = useState<PromotionChannel>(requestedPlatform);
+  const PlatformIcon = platform === 'facebook' ? Facebook : platform === 'whatsapp' ? MessageCircle : Instagram;
   const [file, setFile] = useState<File | null>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [imageError, setImageError] = useState<{source: PhotoSource; message: string} | null>(null);
@@ -85,34 +76,35 @@ function ContentPostComposer() {
     let active = true;
     setLoading(true);
     setError('');
-    Promise.allSettled([api('instagram/quizzes'), api('instagram/articles')]).then(([quizzes, stories]) => {
+    Promise.allSettled([api('instagram/quizzes'), api('instagram/content')]).then(([quizzes, stories]) => {
       if (!active) return;
       const items: Article[] = [
         ...(quizzes.status === 'fulfilled' ? quizzes.value.items : []),
-        ...(stories.status === 'fulfilled' ? stories.value.items : []),
+        ...(stories.status === 'fulfilled' ? (stories.value.items as Article[]).map(item => item.kind === 'news' ? {...item, id: 'news:' + item.id} : item) : []),
       ];
       setArticles(items);
-      const requested = fromQuiz ? 'quiz:' + fromQuiz : fromArticle;
+      const requested = fromQuiz ? 'quiz:' + fromQuiz : fromNews ? 'news:' + fromNews : fromArticle;
       const initial = requested
         ? items.find(article => article.id === requested)
         : items.find(article => article.id === 'quiz:daily') || items.find(article => article.kind === 'quiz');
       setArticleId(initial?.id || '');
-      setCaption(initialCaption(initial));
+      setPlatform(requestedPlatform);
+      setCaption(promotionCaption(initial, requestedPlatform));
       setFile(null);
       setUploadError('');
       setNotice('');
       if (quizzes.status === 'rejected' && stories.status === 'rejected') {
-        setError('Unable to load quizzes and articles. Reload this page to try again.');
+        setError('Unable to load quizzes, articles and news. Reload this page to try again.');
       } else if (quizzes.status === 'rejected') {
-        setError('Unable to load quizzes. You can still create article posts.');
+        setError('Unable to load quizzes. You can still create article and news posts.');
       } else if (stories.status === 'rejected') {
-        setError('Unable to load articles. You can still create quiz posts.');
+        setError('Unable to load articles and news. You can still create quiz posts.');
       } else if (requested && !initial) {
-        setError('This item is not available for sharing. Choose another published article or quiz.');
+        setError('This item is not available for sharing. Choose another published article, news item or quiz.');
       }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [fromArticle, fromQuiz]);
+  }, [fromArticle, fromQuiz, fromNews, requestedPlatform]);
 
   useEffect(() => {
     setPhoto(null);
@@ -152,7 +144,7 @@ function ContentPostComposer() {
 
   function chooseArticle(id: string) {
     setArticleId(id);
-    setCaption(initialCaption(articles.find(article => article.id === id),platform));
+    setCaption(promotionCaption(articles.find(article => article.id === id),platform));
     setFile(null);
     setUploadError('');
     setNotice('');
@@ -208,21 +200,24 @@ function ContentPostComposer() {
           <div className="admin-panel-heading"><h2 id="instagram-compose-title">Create post</h2></div>
           <div className="admin-fields admin-instagram-fields">
             <div className="admin-instagram-article">
-              <label htmlFor="instagram-article">Article or quiz</label>
+              <label htmlFor="instagram-article">Article, news or quiz</label>
               <div className="admin-instagram-article-row">
                 <select id="instagram-article" value={articleId} onChange={event => chooseArticle(event.target.value)}>
-                  <option value="">Choose an article or quiz</option>
+                  <option value="">Choose an article, news item or quiz</option>
                   <optgroup label="Cricket quizzes">
                     {articles.filter(article => article.kind === 'quiz').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
                   </optgroup>
                   <optgroup label="Published articles">
-                    {articles.filter(article => article.kind !== 'quiz').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+                    {articles.filter(article => article.kind !== 'quiz' && article.kind !== 'news').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
+                  </optgroup>
+                  <optgroup label="Published cricket news">
+                    {articles.filter(article => article.kind === 'news').map(article => <option key={article.id} value={article.id}>{article.title}</option>)}
                   </optgroup>
                 </select>
-                {selected && <a className="admin-instagram-open" href={contentUrl(selected)} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
+                {selected && <a className="admin-instagram-open" href={promotionPath(selected)} target="_blank" rel="noreferrer" aria-label="Open content in a new tab" title="Open content"><ExternalLink size={16} aria-hidden="true"/></a>}
               </div>
             </div>
-            <label>Promotion channel<select value={platform} onChange={e=>{setPlatform(e.target.value);setCaption(initialCaption(selected,e.target.value));setNotice('')}}><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="whatsapp">WhatsApp</option></select></label>
+            <label>Promotion channel<select value={platform} onChange={e=>{const next=promotionChannel(e.target.value);setPlatform(next);setCaption(promotionCaption(selected,next));setNotice('')}}><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="whatsapp">WhatsApp</option></select></label>
             <label>Caption
               <textarea ref={captionInput} value={caption} onChange={event => {setCaption(event.target.value); setNotice('');}} rows={8} maxLength={2200} disabled={!selected} aria-describedby="instagram-character-count"/>
               <small id="instagram-character-count" className="admin-instagram-count">{caption.length} / 2,200 characters</small>
@@ -246,19 +241,22 @@ function ContentPostComposer() {
               <button type="button" className="admin-secondary" disabled={!selected || !caption.trim()} onClick={copyCaption}>
                 <Copy size={15} aria-hidden="true"/>Copy caption
               </button>
+              {platform === 'facebook' && <a className="admin-secondary" href={FACEBOOK_PAGE_COMPOSER} target="_blank" rel="noopener noreferrer">
+                <Facebook size={16} aria-hidden="true"/>Open Facebook Page <ExternalLink size={14} aria-hidden="true"/>
+              </a>}
             </div>
             {notice && <p className="admin-help" role="status">{notice}</p>}
-            <p className="admin-help">Attach the JPG and paste the caption into your social post. On Instagram, also use the tracked URL in your bio or a Story link sticker. No account connection or access token is required.</p>
+            <p className="admin-help">{platform === 'facebook' ? 'Copy the caption, optionally download the image, then open the Page composer. The Cricket Lens is preselected; paste, attach and publish or schedule there. Nothing is posted automatically.' : platform === 'instagram' ? 'Attach the image and paste the caption in Instagram. Use the tracked URL in your bio or a Story link sticker.' : 'Copy the caption and optionally download the image to share on WhatsApp.'} Only share images you have permission to publish on social media.</p>
           </div>
         </section>
         <section className="admin-panel admin-form-panel" aria-labelledby="instagram-preview-title">
-          <div className="admin-panel-heading"><h2 id="instagram-preview-title"><Instagram size={16} aria-hidden="true"/>Post preview</h2>
+          <div className="admin-panel-heading"><h2 id="instagram-preview-title"><PlatformIcon size={16} aria-hidden="true"/>Post preview</h2>
             {readyPhoto && <span>{readyPhoto.width} × {readyPhoto.height} · JPG</span>}
           </div>
           <div className="admin-instagram-preview-body">
             <div className="admin-instagram-preview-card">
               <div className="admin-instagram-preview-account">
-                <span className="admin-instagram-avatar"><Instagram size={18} aria-hidden="true"/></span>
+                <span className="admin-instagram-avatar"><PlatformIcon size={18} aria-hidden="true"/></span>
                 <strong>The Cricket Lens</strong>
               </div>
               {readyPhoto ? <img src={readyPhoto.url} alt={selected?.title || 'Post image'} className="admin-instagram-photo"/> : (
@@ -266,7 +264,7 @@ function ContentPostComposer() {
                   <span>{preparingImage ? 'Preparing your image…' : failedImage || 'Your post image will appear here'}</span>
                 </div>
               )}
-              <p className={caption ? 'admin-instagram-caption' : 'admin-instagram-caption empty'}>{caption || 'Choose an article or quiz to start your post.'}</p>
+              <p className={caption ? 'admin-instagram-caption' : 'admin-instagram-caption empty'}>{caption || 'Choose an article, news item or quiz to start your post.'}</p>
             </div>
           </div>
         </section>
@@ -279,6 +277,7 @@ export default function InstagramComposer() {
   const params = useSearchParams();
   const fromArticle = params.get('article');
   const fromQuiz = params.get('quiz');
+  const fromNews = params.get('news');
   
   const [mode, setMode] = useState<'custom' | 'content'>( 'content' );
   const [openedContent, setOpenedContent] = useState(true);
@@ -287,20 +286,21 @@ export default function InstagramComposer() {
   function changeTracking(value:boolean){try{if(value)localStorage.setItem('criclens-exclude-analytics','1');else localStorage.removeItem('criclens-exclude-analytics');setExcludeTests(value);setTrackingNotice('Saved for this browser. Reload open public website tabs for the setting to take effect.')}catch{setTrackingNotice('Browser storage is unavailable. The change was not saved.')}}
 
   useEffect(() => {
-    if (fromArticle || fromQuiz) {
+    if (fromArticle || fromQuiz || fromNews) {
       setMode('content');
       setOpenedContent(true);
     }
-  }, [fromArticle, fromQuiz]);
+  }, [fromArticle, fromQuiz, fromNews]);
 
   return <>
     <div className="admin-page-heading">
-      <div><h1>Social promotion</h1><p>Download branded cricket posts and tracked captions for Instagram, Facebook and WhatsApp.</p></div>
+      <div><h1>Social promotion</h1><p>Prepare branded cricket posts and tracked captions for Instagram, Facebook and WhatsApp.</p></div>
+      <a className="admin-primary" href={FACEBOOK_PAGE_COMPOSER} target="_blank" rel="noopener noreferrer"><Facebook size={17} aria-hidden="true"/> Create Facebook Page post <ExternalLink size={14} aria-hidden="true"/></a>
     </div>
     <section className="admin-panel admin-form-panel" style={{padding:16,marginBottom:16}}><label style={{display:'flex',gap:10,alignItems:'center'}}><input type="checkbox" checked={excludeTests} onChange={e=>changeTracking(e.target.checked)}/> Exclude this browser’s website tests from analytics</label><p className="admin-help">Applies to new page loads in this browser only. Existing Analytics reports are unchanged.</p>{trackingNotice&&<p role="status" className="admin-help">{trackingNotice}</p>}</section>
     <div className="admin-page-tabs" role="group" aria-label="Post type">
       <button type="button" className={mode === 'custom' ? 'active' : ''} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom branded post</button>
-      <button type="button" className={mode === 'content' ? 'active' : ''} aria-pressed={mode === 'content'} onClick={() => {setMode('content'); setOpenedContent(true);}}>Article or quiz post</button>
+      <button type="button" className={mode === 'content' ? 'active' : ''} aria-pressed={mode === 'content'} onClick={() => {setMode('content'); setOpenedContent(true);}}>Article, news or quiz post</button>
     </div>
     <div hidden={mode !== 'custom'}><InstagramTemplate/></div>
     {openedContent && <div hidden={mode !== 'content'}><ContentPostComposer/></div>}
