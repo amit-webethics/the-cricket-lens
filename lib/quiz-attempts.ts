@@ -7,6 +7,7 @@ import {scoreQuiz,challengeDate} from './quizzes';
 import type {Question} from './quizzes';
 import {quizWeek} from './quiz-week';
 import {playerIdentity,OVERALL_RANKING_SQL} from './quiz-hub-rules';
+import type {QuizVisitor} from './quiz-visitor';
 import {remainingQuizMs,elapsedQuizMs} from './quiz-timing';
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex');
 const guestDomain='@quiz-guest.invalid';
@@ -20,7 +21,7 @@ type AttemptRow={guest:boolean;id:string;quiz_slug:string;period:string;question
 export class QuizRequestError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function limit(key:string,max:number){const sql=database();const rows=await sql<{attempts:number}[]>`INSERT INTO quiz_rate_limits(key,attempts) VALUES(${key},1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN 1 ELSE quiz_rate_limits.attempts+1 END,started_at=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN now() ELSE quiz_rate_limits.started_at END RETURNING attempts`;if(rows[0].attempts>max)throw new QuizRequestError('Too many requests. Try again in 15 minutes.',429)}
 function view(row:AttemptRow,leaderboardChanged=false){return {guest:row.guest,leaderboardChanged,...attemptView(row.questions,row.answers,!!row.completed_at||row.answers.length===row.questions.length),slug:row.quiz_slug,period:row.period,remainingMs:row.deadline_at&&!row.completed_at?remainingQuizMs(row.deadline_at):0,elapsedMs:row.elapsed_ms,durationSeconds:row.duration_seconds}}
-export async function handleQuizRequest(input:unknown,ip:string){
+export async function handleQuizRequest(input:unknown,ip:string,visitor:QuizVisitor={ip:null,country:null}){
  const data=requestSchema.parse(input);const sql=database();
  if(data.action==='start'||data.action==='guest-start'){
   const guest=data.action==='guest-start';
@@ -28,11 +29,11 @@ export async function handleQuizRequest(input:unknown,ip:string){
   const ranked=await getPlayableQuiz(data.slug);if(!ranked)throw new QuizRequestError('Quiz not found',404);
   const duration=ranked.durationSeconds;
   const token=randomBytes(32).toString('hex');
-  const name=data.action==='start'?data.name:'Guest';const email=data.action==='start'?data.email:hash(token)+guestDomain;
-  if(guest&&Math.random()<0.03)await sql`DELETE FROM quiz_attempts WHERE email LIKE '%@quiz-guest.invalid' AND created_at<now()-interval '2 days'`;
+  const name=data.action==='start'?data.name:'Anonymous';const email=data.action==='start'?data.email:hash(token)+guestDomain;
+  if(guest&&Math.random()<0.03)await sql`DELETE FROM quiz_attempts WHERE email LIKE '%@quiz-guest.invalid' AND completed_at IS NULL AND created_at<now()-interval '2 days'`;
   // Only legacy untimed, unanswered attempts may restart. Timed attempts expose all prompts, so never reset their clock.
-  const rows=await sql<AttemptRow[]>`INSERT INTO quiz_attempts(token_hash,quiz_slug,period,display_name,email,questions,deadline_at,duration_seconds,hidden) VALUES(${hash(token)},${data.slug},${ranked.period},${name},${email},${sql.json(ranked.quiz.questions)},clock_timestamp()+${duration}*interval '1 second',${duration},${guest})
-  ON CONFLICT(quiz_slug,period,email) DO UPDATE SET token_hash=excluded.token_hash,display_name=excluded.display_name,questions=excluded.questions,created_at=now(),deadline_at=excluded.deadline_at,duration_seconds=excluded.duration_seconds,elapsed_ms=NULL
+  const rows=await sql<AttemptRow[]>`INSERT INTO quiz_attempts(token_hash,quiz_slug,period,display_name,email,questions,deadline_at,duration_seconds,hidden,country_code,ip_address) VALUES(${hash(token)},${data.slug},${ranked.period},${name},${email},${sql.json(ranked.quiz.questions)},clock_timestamp()+${duration}*interval '1 second',${duration},${guest},${visitor.country},${visitor.ip}::inet)
+  ON CONFLICT(quiz_slug,period,email) DO UPDATE SET token_hash=excluded.token_hash,display_name=excluded.display_name,questions=excluded.questions,created_at=now(),deadline_at=excluded.deadline_at,duration_seconds=excluded.duration_seconds,elapsed_ms=NULL,country_code=excluded.country_code,ip_address=excluded.ip_address
   WHERE quiz_attempts.completed_at IS NULL AND quiz_attempts.deadline_at IS NULL AND jsonb_array_length(quiz_attempts.answers)=0 AND quiz_attempts.created_at<now()-interval '30 minutes'
   RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,(email LIKE '%@quiz-guest.invalid') AS guest`;
   if(!rows.length)throw new QuizRequestError('A ranked attempt already exists for this email. Resume it in the original browser. Only one ranked attempt is allowed for each quiz or daily challenge.',409);
@@ -92,5 +93,5 @@ export async function getLeaderboard(slug:string){
  const sql=database();const rows=await sql<{display_name:string;score:number;rank:number;elapsed_ms:number|null;total:number}[]>`SELECT display_name,score,elapsed_ms,jsonb_array_length(questions)::int AS total,(row_number() OVER(ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id))::int AS rank FROM quiz_attempts WHERE quiz_slug=${slug} AND period=${ranked.period} AND completed_at IS NOT NULL AND hidden=false ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id LIMIT 10`;
  return {slug,period:ranked.period,title:ranked.quiz.title,rows:rows.map(r=>({rank:r.rank,display_name:r.display_name,score:r.score,elapsed_ms:r.elapsed_ms,total:r.total}))};
 }
-export async function adminQuizResults(){const sql=database();return sql<{id:string;quiz_slug:string;period:string;display_name:string;score:number;completed_at:Date;hidden:boolean;elapsed_ms:number|null;total:number}[]>`SELECT id,quiz_slug,period,display_name,score,completed_at,hidden,elapsed_ms,jsonb_array_length(questions)::int AS total FROM quiz_attempts WHERE completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' ORDER BY completed_at DESC LIMIT 200`}
+export async function adminQuizResults(page=1){const sql=database();const rows=await sql<{id:string;quiz_slug:string;period:string;display_name:string;score:number;completed_at:Date;hidden:boolean;elapsed_ms:number|null;total:number}[]>`SELECT id,quiz_slug,period,display_name,score,completed_at,hidden,elapsed_ms,jsonb_array_length(questions)::int AS total FROM quiz_attempts WHERE completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' ORDER BY completed_at DESC,id DESC LIMIT 51 OFFSET ${(page-1)*50}`;return {items:rows.slice(0,50),hasNext:rows.length>50,page}}
 export async function moderateQuizResult(id:string,hidden:boolean){const sql=database();const rows=await sql`UPDATE quiz_attempts SET hidden=${hidden} WHERE id=${id} AND completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' RETURNING id`;if(!rows.length)throw new QuizRequestError('Result not found',404);return {ok:true}}

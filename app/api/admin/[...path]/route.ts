@@ -46,9 +46,14 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
   if(req.method==='POST')return json(await saveQuizConfig(await req.json()));
   return json({error:'Method not allowed'},405);
  }
+ if(path[0]==='quiz-completed'&&path.length===1&&req.method==='GET'){
+  const {completedQuizzes}=await import('../../../../lib/quiz-admin-report');
+  const page=z.coerce.number().int().min(1).max(10000).parse(req.nextUrl.searchParams.get('page')||'1');
+  return json(await completedQuizzes(page));
+ }
  if(path[0]==='quiz-results'&&path.length===1){
   const {adminQuizResults,moderateQuizResult}=await import('../../../../lib/quiz-attempts');
-  if(req.method==='GET')return json({items:await adminQuizResults()});
+  if(req.method==='GET')return json(await adminQuizResults(z.coerce.number().int().min(1).max(10000).parse(req.nextUrl.searchParams.get('page')||'1')));
   if(req.method==='POST'){const body=z.object({id:z.uuid(),hidden:z.boolean()}).parse(await req.json());return json(await moderateQuizResult(body.id,body.hidden));}
   return json({error:'Method not allowed'},405);
  }
