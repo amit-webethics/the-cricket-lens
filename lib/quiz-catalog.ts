@@ -1,4 +1,6 @@
 import {unstable_cache} from 'next/cache';
+import {cache} from 'react';
+import {quizDisplayDetails,type PublicQuizDetails} from './quiz-public-details';
 import {RAPID_FIRE,rapidSelection,uniqueQuizCards,normalizedTitle,questionSetKey} from './quiz-hub-rules';
 import {randomUUID} from 'node:crypto';
 import {starterBank} from './quiz-starter-bank';
@@ -139,6 +141,24 @@ export async function getPlayableQuiz(slug:string,now=new Date()):Promise<Playab
  const [row]=await database()<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE slug=${slug} AND status='published' AND publish_at<=now() AND snapshot IS NOT NULL`;
  return row?{quiz:asQuiz(row),period:'all-time',durationSeconds:row.duration_seconds}:null;
 }
+// Public browsing must not wake Neon for every visit. The daily snapshot is locked
+// for its IST date; quiz admin writes already invalidate the quiz:catalog tag.
+// Keep authoritative getPlayableQuiz/currentDaily reads for start/score/admin paths.
+const cachedDailyDetails=unstable_cache(async(day:string)=>{
+ const playable=await currentDaily(day);
+ return playable?quizDisplayDetails(playable):null;
+},['quiz-public-daily-details-v1'],{tags:['quiz:catalog'],revalidate:86400});
+const cachedRapidDetails=unstable_cache(async()=>{
+ const playable=await rapidFire();
+ return playable?quizDisplayDetails(playable):null;
+},['quiz-public-rapid-details-v1'],{tags:['quiz:catalog'],revalidate:3600});
+export const publicQuizDetails=cache(async(slug:string):Promise<PublicQuizDetails|null>=>{
+ if(slug==='daily')return cachedDailyDetails(challengeDate());
+ if(slug==='quick-play')return cachedRapidDetails();
+ // Reuse the published catalog cache rather than querying arbitrary URL slugs.
+ const quiz=(await publicQuizzes()).find(item=>item.slug===slug);
+ return quiz?quizDisplayDetails({quiz,period:'all-time',durationSeconds:quiz.durationSeconds}):null;
+});
 export async function previewDaily(day:string){
  daySchema.parse(day);const sql=database();
  if(day===challengeDate()){const current=await currentDaily(day);if(current)return {day,questions:current.quiz.questions,durationSeconds:current.durationSeconds,locked:true};}
