@@ -9,6 +9,12 @@ test('quiz cards remove duplicate slug, title and question set, independent of o
  const cards=uniqueQuizCards([q('a','Cricket History',['1','2']),q('a','Other',['3','4']),q('b',' cricket  history ',['3','4']),q('c','Other',['2','1']),q('d','IPL',['3','4'])]);
  assert.deepEqual(cards.map(x=>x.slug),['a','d']);
 });
+test('Rapid Fire allows ten seconds per question across its overall timer',()=>{
+ assert.equal(RAPID_FIRE.count,10);
+ assert.equal(RAPID_FIRE.durationSeconds,100);
+ assert.equal(RAPID_FIRE.durationSeconds/RAPID_FIRE.count,10);
+ assert.match(RAPID_FIRE.description,/100 seconds/);
+});
 test('Rapid Fire selection is stable, distinct from an existing quiz and contains ten unique questions',()=>{
  const bank=Array.from({length:32},(_,i)=>({id:String(i)}));
  const original=rapidSelection(bank,[]),alternative=rapidSelection(bank,[original]);

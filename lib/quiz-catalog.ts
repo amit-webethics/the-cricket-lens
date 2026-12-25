@@ -103,12 +103,22 @@ export async function currentDaily(day=challengeDate()):Promise<Playable|null>{
  });
 }
 // Rapid Fire uses the same server-timed attempt engine as every other ranked quiz.
-// Persist a distinct snapshot once so all players see the same questions and time limit.
+// Persist a distinct question snapshot once. Rapid Fire's published timing follows the shared configuration.
 async function rapidFire():Promise<Playable|null>{
  const sql=database();
- const playable=(r:CatalogRow):Playable=>({quiz:asQuiz(r),period:'all-time',durationSeconds:r.duration_seconds});
+ const playable=(r:CatalogRow):Playable=>{
+  const quiz:PublicQuiz={...asQuiz(r),description:RAPID_FIRE.description,durationSeconds:RAPID_FIRE.durationSeconds};
+  return {quiz,period:'all-time',durationSeconds:RAPID_FIRE.durationSeconds};
+ };
  const [existing]=await sql<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE slug='quick-play' AND status='published' AND snapshot IS NOT NULL`;
- if(existing)return playable(existing);
+ if(existing){
+  // Update the saved catalog configuration once when the fixed Rapid Fire rules change.
+  // This never modifies an attempt's original deadline, score or question snapshot.
+  if(existing.duration_seconds!==RAPID_FIRE.durationSeconds||existing.description!==RAPID_FIRE.description){
+   await sql`UPDATE quiz_catalog SET duration_seconds=${RAPID_FIRE.durationSeconds},description=${RAPID_FIRE.description},revision=revision+1,updated_at=now() WHERE slug='quick-play' AND status='published' AND (duration_seconds<>${RAPID_FIRE.durationSeconds} OR description<>${RAPID_FIRE.description})`;
+  }
+  return playable(existing);
+ }
  return sql.begin(async tx=>{
   await tx`SELECT pg_advisory_xact_lock(721301)`;
   const [prior]=await tx<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE slug='quick-play' AND status='published' AND snapshot IS NOT NULL`;
