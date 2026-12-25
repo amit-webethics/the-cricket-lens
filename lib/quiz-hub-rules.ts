@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-export const RAPID_FIRE={slug:'quick-play',title:'Rapid Fire Cricket Quiz',topic:'Mixed cricket',difficulty:'Mixed',description:'Ten mixed cricket questions. Beat the clock in 40 seconds.',count:10,durationSeconds:40} as const;
+export const RAPID_FIRE={slug:'quick-play',title:'Rapid Fire Cricket Quiz',topic:'Mixed cricket',difficulty:'Mixed',description:'Ten mixed cricket questions. Beat the clock in 100 seconds.',count:10,durationSeconds:100} as const;
 export function rankPath(slug='overall'){return '/quizzes/leaderboard/'+(slug==='overall'?'':'?quiz='+encodeURIComponent(slug))}
 export function playerIdentity(playerId:string){if(!/^[a-f0-9]{64}$/.test(playerId))throw new Error('Invalid player identifier');return createHash('sha256').update(playerId).digest('hex')+'@quiz-player.invalid'}
 export function normalizedTitle(title:string){return title.trim().replace(/\s+/g,' ').toLowerCase()}
