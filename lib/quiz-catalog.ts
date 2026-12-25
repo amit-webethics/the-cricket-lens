@@ -106,7 +106,10 @@ export async function currentDaily(day=challengeDate()):Promise<Playable|null>{
 // Persist a distinct question snapshot once. Rapid Fire's published timing follows the shared configuration.
 async function rapidFire():Promise<Playable|null>{
  const sql=database();
- const playable=(r:CatalogRow):Playable=>({quiz:{...asQuiz(r),description:RAPID_FIRE.description,durationSeconds:RAPID_FIRE.durationSeconds},period:'all-time',durationSeconds:RAPID_FIRE.durationSeconds});
+ const playable=(r:CatalogRow):Playable=>{
+  const quiz:PublicQuiz={...asQuiz(r),description:RAPID_FIRE.description,durationSeconds:RAPID_FIRE.durationSeconds};
+  return {quiz,period:'all-time',durationSeconds:RAPID_FIRE.durationSeconds};
+ };
  const [existing]=await sql<CatalogRow[]>`SELECT * FROM quiz_catalog WHERE slug='quick-play' AND status='published' AND snapshot IS NOT NULL`;
  if(existing){
   // Update the saved catalog configuration once when the fixed Rapid Fire rules change.
