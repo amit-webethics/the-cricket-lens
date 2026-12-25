@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {ArrowRight,Brain,CalendarDays,Trophy,ChartNoAxesCombined,UserRound,Zap,Clock,ListChecks} from 'lucide-react';
-import {quizPath,challengeDate} from '../lib/quizzes';
-import {publicQuizzes,currentDaily} from '../lib/quiz-catalog';
+import {quizPath} from '../lib/quizzes';
+import {publicQuizzes,publicQuizDetails} from '../lib/quiz-catalog';
 import {RAPID_FIRE,rankPath} from '../lib/quiz-hub-rules';
 import type {Quiz} from '../lib/quizzes';
 type Card=Pick<Quiz,'slug'|'title'|'description'|'topic'|'difficulty'>&{count:number;durationSeconds?:number};
@@ -15,6 +15,6 @@ export function QuizCard({quiz}:{quiz:Card}){
  </article>
 }
 export async function QuizCards({includeDaily=true,includeRapid=false}:{includeDaily?:boolean;includeRapid?:boolean}={}){
- try{const [quizzes,daily]=await Promise.all([publicQuizzes(),includeDaily?currentDaily():Promise.resolve(null)]);const cards:Card[]=[...(daily?[{...daily.quiz,count:daily.quiz.questions.length,durationSeconds:daily.durationSeconds,description:'A fresh cricket challenge every day.'}]:[]),...(includeRapid?[RAPID_FIRE]:[]),...quizzes.map(q=>({...q,count:q.questions.length}))];return <div className="lens-quiz-grid">{cards.map(quiz=><QuizCard key={quiz.slug} quiz={quiz}/>)}</div>}catch{return <p>Quizzes are temporarily unavailable. <Link href="/quizzes/">Try again</Link></p>}
+ try{const [quizzes,daily]=await Promise.all([publicQuizzes(),includeDaily?publicQuizDetails('daily'):Promise.resolve(null)]);const cards:Card[]=[...(daily?[{...daily.quiz,count:daily.questionCount,durationSeconds:daily.durationSeconds,description:'A fresh cricket challenge every day.'}]:[]),...(includeRapid?[RAPID_FIRE]:[]),...quizzes.map(q=>({...q,count:q.questions.length}))];return <div className="lens-quiz-grid">{cards.map(quiz=><QuizCard key={quiz.slug} quiz={quiz}/>)}</div>}catch{return <p>Quizzes are temporarily unavailable. <Link href="/quizzes/">Try again</Link></p>}
 }
-export async function DailyHighlight(){const date=challengeDate();const quiz=(await currentDaily(date))?.quiz;if(!quiz)return null;return <section className="lens-daily" aria-labelledby="daily-title"><CalendarDays size={28} aria-hidden="true"/><div><span className="lens-kicker">Today's daily challenge · {date} IST · {quiz.difficulty} · {quiz.questions.length} questions</span><h2 id="daily-title">{quiz.questions.length} questions. One daily challenge.</h2><p>Return each day for a rotating selection of cricket questions. Free to play without signing up. Join the leaderboard after your score.</p></div><Link className="lens-primary" href="/quizzes/daily/">Play today’s challenge <ArrowRight size={16}/></Link></section>}
+export async function DailyHighlight(){const details=await publicQuizDetails('daily');if(!details)return null;const {quiz,period:date,questionCount}=details;return <section className="lens-daily" aria-labelledby="daily-title"><CalendarDays size={28} aria-hidden="true"/><div><span className="lens-kicker">Today's daily challenge · {date} IST · {quiz.difficulty} · {questionCount} questions</span><h2 id="daily-title">{questionCount} questions. One daily challenge.</h2><p>Return each day for a rotating selection of cricket questions. Free to play without signing up. Join the leaderboard after your score.</p></div><Link className="lens-primary" href="/quizzes/daily/">Play today’s challenge <ArrowRight size={16}/></Link></section>}

@@ -2,7 +2,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {z} from 'zod';
 import {database} from './cms/db';
 import {attemptView,applyAnswer} from './quiz-ranking';
-import {getPlayableQuiz} from './quiz-catalog';
+import {getPlayableQuiz,publicQuizDetails} from './quiz-catalog';
 import {scoreQuiz,challengeDate} from './quizzes';
 import type {Question} from './quizzes';
 import {quizWeek} from './quiz-week';
@@ -89,7 +89,8 @@ export async function getLeaderboard(slug:string){
   const rows=await database()<LeaderboardRow[]>`WITH totals AS (SELECT email,(array_agg(display_name ORDER BY completed_at DESC,id DESC))[1] AS display_name,sum(score)::int AS score,sum(jsonb_array_length(questions))::int AS total,CASE WHEN count(elapsed_ms)=count(*) THEN sum(elapsed_ms)::int ELSE NULL END AS elapsed_ms,max(completed_at) AS last_play FROM quiz_attempts WHERE quiz_slug='daily' AND period>=${week.start} AND period<=${week.end} AND completed_at IS NOT NULL AND hidden=false AND email NOT LIKE '%@quiz-guest.invalid' GROUP BY email) SELECT display_name,score,total,elapsed_ms,row_number() OVER(ORDER BY score DESC,elapsed_ms ASC NULLS LAST,last_play,email)::int AS rank FROM totals ORDER BY score DESC,elapsed_ms ASC NULLS LAST,last_play,email LIMIT 10`;
   return {slug,period:week.period,title:'Weekly Cricket Challenge',rows};
  }
- const ranked=await getPlayableQuiz(slug);if(!ranked)throw new QuizRequestError('Quiz not found',404);
+ // Public leaderboard lookups reuse the catalog index, including for unknown slugs.
+ const ranked=await publicQuizDetails(slug);if(!ranked)throw new QuizRequestError('Quiz not found',404);
  const sql=database();const rows=await sql<{display_name:string;score:number;rank:number;elapsed_ms:number|null;total:number}[]>`SELECT display_name,score,elapsed_ms,jsonb_array_length(questions)::int AS total,(row_number() OVER(ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id))::int AS rank FROM quiz_attempts WHERE quiz_slug=${slug} AND period=${ranked.period} AND completed_at IS NOT NULL AND hidden=false ORDER BY score DESC,elapsed_ms ASC NULLS LAST,completed_at,id LIMIT 10`;
  return {slug,period:ranked.period,title:ranked.quiz.title,rows:rows.map(r=>({rank:r.rank,display_name:r.display_name,score:r.score,elapsed_ms:r.elapsed_ms,total:r.total}))};
 }

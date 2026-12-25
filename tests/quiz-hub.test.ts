@@ -4,6 +4,13 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 import {uniqueQuizCards,rapidSelection,playerIdentity,RAPID_FIRE,OVERALL_RANKING_SQL,questionSetKey} from '../lib/quiz-hub-rules';
 import {getOrCreatePlayerId,PLAYER_ID_KEY} from '../lib/quiz-player-identity';
+import {quizDisplayDetails} from '../lib/quiz-public-details';
+test('public quiz display cache preserves date, duration and count without answer data',()=>{
+ const quiz={slug:'daily',title:'Daily',topic:'Cricket',difficulty:'Mixed',description:'Test',questions:[{id:'q1',prompt:'Question?',options:['A','B'],correct:1,source:'Source',explanation:'Answer'}]};
+ const details=quizDisplayDetails({quiz,period:'2026-12-25',durationSeconds:100});
+ assert.deepEqual(details,{quiz:{slug:'daily',title:'Daily',topic:'Cricket',difficulty:'Mixed',description:'Test'},questionCount:1,period:'2026-12-25',durationSeconds:100});
+ assert.ok(!('questions' in details.quiz));
+});
 test('quiz cards remove duplicate slug, title and question set, independent of order',()=>{
  const q=(slug:string,title:string,ids:string[])=>({slug,title,questions:ids.map(id=>({id}))});
  const cards=uniqueQuizCards([q('a','Cricket History',['1','2']),q('a','Other',['3','4']),q('b',' cricket  history ',['3','4']),q('c','Other',['2','1']),q('d','IPL',['3','4'])]);
