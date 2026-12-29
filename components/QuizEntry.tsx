@@ -15,7 +15,7 @@ export default function QuizEntry({playable}:{playable:PublicQuizDetails}){
   <header className="lens-quiz-entry-heading"><span className="lens-quiz-entry-kicker"><Icon size={17} aria-hidden="true"/>{date?'Daily challenge · '+date+' IST':quiz.topic}</span><h1>{quiz.title}</h1><p className="lens-intro">{date?'A new cricket challenge every day.':quiz.description}</p>
    <div className="lens-unified-facts"><span><ListChecks size={20} aria-hidden="true"/><span><strong>{playable.questionCount}</strong><small>Questions</small></span></span><span><Clock size={20} aria-hidden="true"/><span><strong>{duration}s</strong><small>Time limit</small></span></span><span><BarChart3 size={20} aria-hidden="true"/><span><strong>{quiz.difficulty}</strong><small>Difficulty</small></span></span></div>
   </header>
-  <div className="lens-unified-player"><QuizPlayer key={date||slug} slug={slug} date={date} durationSeconds={duration}/></div>
+  <div className="lens-unified-player"><QuizPlayer key={date||slug} slug={slug} quizTitle={quiz.title} date={date} durationSeconds={duration}/></div>
   </div>
   <div className="lens-quiz-help"><span>One ranked result per player {date?'per day':'for this quiz'}.</span><Link className="lens-link" href="/corrections/">Report a factual error</Link></div>
  </main>
