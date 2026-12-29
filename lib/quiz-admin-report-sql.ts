@@ -24,3 +24,14 @@ export const PRACTICE_ATTEMPT_REVIEW_SQL=`SELECT 'practice-'||md5(token_hash) AS
  'Anonymous' AS display_name,'Private' AS status,true AS hidden,
  (result->>'score')::int AS score,jsonb_array_length(questions)::int AS total,(result->>'elapsedMs')::int AS elapsed_ms,completed_at,questions,result->'answers' AS answers
  FROM quiz_practice_attempts WHERE md5(token_hash)=$1 AND completed_at IS NOT NULL AND result IS NOT NULL`;
+
+
+// Deletion is restricted to completed attempts that never joined a public leaderboard.
+// The eligibility predicate is part of the DELETE itself to prevent a stale admin view
+// from deleting a result if the player claims it before the action runs.
+export const DELETE_PRIVATE_ATTEMPT_SQL=`DELETE FROM quiz_attempts
+ WHERE id=$1::uuid AND completed_at IS NOT NULL AND email LIKE '%@quiz-guest.invalid'
+ RETURNING id::text AS id`;
+export const DELETE_PRIVATE_PRACTICE_SQL=`DELETE FROM quiz_practice_attempts
+ WHERE md5(token_hash)=$1 AND completed_at IS NOT NULL AND result IS NOT NULL
+ RETURNING 'practice-'||md5(token_hash) AS id`;

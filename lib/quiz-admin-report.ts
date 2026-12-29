@@ -1,5 +1,5 @@
 import {database} from './cms/db';
-import {COMPLETED_QUIZZES_SQL,RANKED_ATTEMPT_REVIEW_SQL,PRACTICE_ATTEMPT_REVIEW_SQL} from './quiz-admin-report-sql';
+import {COMPLETED_QUIZZES_SQL,RANKED_ATTEMPT_REVIEW_SQL,PRACTICE_ATTEMPT_REVIEW_SQL,DELETE_PRIVATE_ATTEMPT_SQL,DELETE_PRIVATE_PRACTICE_SQL} from './quiz-admin-report-sql';
 import {buildAttemptReview,type AttemptReview} from './quiz-admin-review';
 type Completed={id:string;quiz_slug:string;period:string;display_name:string;country_code:string|null;ip_address:string|null;score:number;total:number;elapsed_ms:number|null;completed_at:Date;visibility:'Private'|'Hidden'|'Public'};
 export async function completedQuizzes(page:number,pageSize=50){
@@ -23,4 +23,10 @@ export async function completedQuizReview(id:string):Promise<CompletedQuizReview
  if(!row)return null;
  const {questions,answers,completed_at,...summary}=row;
  return {...summary,completed_at:completed_at.toISOString(),review:buildAttemptReview(questions,answers)};
+}
+
+export async function deletePrivateQuizResult(id:string):Promise<boolean>{
+ const practice=id.startsWith('practice-');
+ const rows=await database().unsafe<{id:string}[]>(practice?DELETE_PRIVATE_PRACTICE_SQL:DELETE_PRIVATE_ATTEMPT_SQL,[practice?id.slice(9):id]);
+ return rows.length===1;
 }

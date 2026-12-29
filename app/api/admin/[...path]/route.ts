@@ -57,6 +57,12 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
   const review=await completedQuizReview(id);
   return review?json(review):json({error:'Completed quiz result not found.'},404);
  }
+ if(path[0]==='quiz-results'&&path.length===3&&path[2]==='delete'&&req.method==='POST'){
+  const id=z.union([z.uuid(),z.string().regex(/^practice-[a-f0-9]{32}$/)]).parse(path[1]);
+  z.object({confirm:z.literal(true)}).strict().parse(await req.json());
+  const {deletePrivateQuizResult}=await import('../../../../lib/quiz-admin-report');
+  return await deletePrivateQuizResult(id)?json({ok:true}):json({error:'Only completed private attempts can be deleted. The result may have changed or already been removed. Refresh the list.'},409);
+ }
  if(path[0]==='quiz-results'&&path.length===1){
   const {adminQuizResults,moderateQuizResult}=await import('../../../../lib/quiz-attempts');
   if(req.method==='GET')return json(await adminQuizResults(z.coerce.number().int().min(1).max(10000).parse(req.nextUrl.searchParams.get('page')||'1')));
