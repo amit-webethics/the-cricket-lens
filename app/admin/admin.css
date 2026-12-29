@@ -229,3 +229,7 @@
 .admin-quiz-review-details dd{font-size:13px;color:#23263b;font-weight:500;margin:0;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
 .admin-quiz-review-privacy-note{font-size:11px;color:#686f83;margin:0 0 16px;line-height:1.5}
 @media(max-width:650px){.admin-quiz-review-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+
+/* Keep all per-result actions in one right-aligned column. */
+.admin-quiz-results-table .admin-quiz-result-action{text-align:right;width:1%;white-space:nowrap}
+.admin-quiz-result-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}

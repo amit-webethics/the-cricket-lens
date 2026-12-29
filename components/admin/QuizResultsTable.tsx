@@ -50,17 +50,19 @@ export default function QuizResultsTable({mode}:{mode:'leaderboard'|'completed'}
   {notice&&<p className="admin-alert success admin-quiz-visibility-notice" role="status">{notice}</p>}
   {loading?<p className="admin-quiz-empty">Loading results…</p>:<>
    <div className="admin-table-wrap"><table className="admin-table admin-quiz-results-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Visibility</th><th scope="col">Action</th><th scope="col">Quiz</th><th scope="col">Score</th><th scope="col">Time taken</th></tr></thead>
+    <thead><tr><th scope="col">Name</th><th scope="col">Quiz</th><th scope="col">Score</th><th scope="col">Time taken</th><th scope="col" className="admin-quiz-result-action">Action</th></tr></thead>
     <tbody>{rows.map(row=>{
      const status=visibility(row,completed),isPrivate=status==='Private',isHidden=status!=='Public';
      return <tr key={row.id}>
       <td className="admin-quiz-result-name"><b>{row.display_name}</b></td>
-      <td>{isPrivate
-       ?<button type="button" className="admin-secondary admin-quiz-visibility-button admin-quiz-delete-button" disabled={!!busy||!completed||row.visibility!=='Private'} aria-label={'Delete private result for '+row.quiz_slug+' ('+row.period+')'} onClick={()=>void removePrivate(row)}>{busy===row.id?'Deleting…':'Delete'}</button>
-       :<button type="button" className="admin-secondary admin-quiz-visibility-button" disabled={!!busy} aria-label={(isHidden?'Show ':'Hide ')+row.display_name+' result for '+row.quiz_slug+' ('+row.period+')'} onClick={()=>void toggle(row,status)}>{busy===row.id?'Saving…':isHidden?'Show':'Hide'}</button>}</td>
-      <td><button type="button" className="admin-secondary admin-quiz-review-view" aria-label={'View answers for '+row.display_name+' · '+row.quiz_slug+' · '+row.period} onClick={()=>setViewId(row.id)}><Eye size={15} aria-hidden="true"/> View</button></td>
       <td>{row.quiz_slug}</td>
       <td>{row.score}/{row.total}</td><td>{row.elapsed_ms===null?'—':(row.elapsed_ms/1000).toFixed(1)+'s'}</td>
+      <td className="admin-quiz-result-action"><div className="admin-quiz-result-actions">
+       <button type="button" className="admin-secondary admin-quiz-review-view" aria-label={'View answers for '+row.display_name+' · '+row.quiz_slug+' · '+row.period} onClick={()=>setViewId(row.id)}><Eye size={15} aria-hidden="true"/> View</button>
+       {isPrivate
+       ?<button type="button" className="admin-secondary admin-quiz-visibility-button admin-quiz-delete-button" disabled={!!busy||!completed||row.visibility!=='Private'} aria-label={'Delete private result for '+row.quiz_slug+' ('+row.period+')'} onClick={()=>void removePrivate(row)}>{busy===row.id?'Deleting…':'Delete'}</button>
+       :<button type="button" className="admin-secondary admin-quiz-visibility-button" disabled={!!busy} aria-label={(isHidden?'Show ':'Hide ')+row.display_name+' result for '+row.quiz_slug+' ('+row.period+')'} onClick={()=>void toggle(row,status)}>{busy===row.id?'Saving…':isHidden?'Show':'Hide'}</button>}
+      </div></td>
      </tr>
     })}</tbody>
    </table></div>
