@@ -6,6 +6,7 @@ import {getPlayableQuiz,publicQuizDetails} from './quiz-catalog';
 import {scoreQuiz,challengeDate} from './quizzes';
 import type {Question} from './quizzes';
 import {quizWeek} from './quiz-week';
+import {CHAMPIONS_SQL,COUNTRY_RANKINGS_SQL,recognitionWindow,type ChampionRow,type CountryRanking} from './quiz-recognition';
 import {playerIdentity,OVERALL_RANKING_SQL} from './quiz-hub-rules';
 import type {QuizVisitor} from './quiz-visitor';
 import {remainingQuizMs,elapsedQuizMs} from './quiz-timing';
@@ -16,7 +17,7 @@ const nameSchema=z.string().trim().min(2).max(60).regex(/^[\p{L}\p{M}\p{N} .’'
 const identitySchema=z.object({name:nameSchema,email:z.email().max(254).transform(v=>v.toLowerCase()).refine(v=>!isGuestEmail(v)&&!v.endsWith('@quiz-player.invalid')),consent:z.literal(true)});
 const tokenSchema=z.string().regex(/^[a-f0-9]{64}$/);
 export const startSchema=identitySchema.extend({action:z.literal('start'),slug:z.string().max(80)});
-export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('claim-player'),token:tokenSchema,name:nameSchema,playerId:tokenSchema,consent:z.literal(true)}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)}),z.object({action:z.literal('batch'),token:tokenSchema,answers:z.array(z.object({index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})).min(1).max(20)})]);
+export const requestSchema=z.discriminatedUnion('action',[startSchema,z.object({action:z.literal('guest-start'),slug:z.string().max(80)}),identitySchema.extend({action:z.literal('claim'),token:tokenSchema}),z.object({action:z.literal('claim-player'),token:tokenSchema,name:nameSchema,playerId:tokenSchema,consent:z.literal(true),shareCountry:z.boolean().optional()}),z.object({action:z.literal('resume'),token:tokenSchema}),z.object({action:z.literal('finish'),token:tokenSchema}),z.object({action:z.literal('answer'),token:tokenSchema,index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)}),z.object({action:z.literal('batch'),token:tokenSchema,answers:z.array(z.object({index:z.number().int().min(0).max(19),choice:z.number().int().min(0).max(3)})).min(1).max(20)})]);
 type AttemptRow={guest:boolean;id:string;quiz_slug:string;period:string;questions:Question[];answers:number[];completed_at:Date|null;created_at:Date;deadline_at:Date|null;elapsed_ms:number|null;duration_seconds:number};
 export class QuizRequestError extends Error{constructor(message:string,public status=400){super(message)}}
 export async function limit(key:string,max:number){const sql=database();const rows=await sql<{attempts:number}[]>`INSERT INTO quiz_rate_limits(key,attempts) VALUES(${key},1) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN 1 ELSE quiz_rate_limits.attempts+1 END,started_at=CASE WHEN quiz_rate_limits.started_at<now()-interval '15 minutes' THEN now() ELSE quiz_rate_limits.started_at END RETURNING attempts`;if(rows[0].attempts>max)throw new QuizRequestError('Too many requests. Try again in 15 minutes.',429)}
@@ -48,7 +49,7 @@ export async function handleQuizRequest(input:unknown,ip:string,visitor:QuizVisi
    if(!row||!row.completed_at)throw new QuizRequestError('Complete the quiz before joining the leaderboard.',409);
    if(!row.guest)return view(row);
    if(row.quiz_slug==='daily'&&row.period!==challengeDate())throw new QuizRequestError('This daily challenge has ended. Play today’s challenge.',409);
-   const [updated]=await tx<AttemptRow[]>`UPDATE quiz_attempts SET display_name=${data.name},email=${identity},hidden=false WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,false AS guest`;
+   const [updated]=await tx<AttemptRow[]>`UPDATE quiz_attempts SET display_name=${data.name},email=${identity},hidden=false,public_country_code=CASE WHEN ${data.action==='claim-player'&&data.shareCountry===true} THEN country_code ELSE NULL END WHERE id=${row.id} RETURNING id,quiz_slug,period,questions,answers,completed_at,created_at,deadline_at,elapsed_ms,duration_seconds,false AS guest`;
    return view(updated,true);
   })}catch(error){if((error as {code?:string}).code==='23505')throw new QuizRequestError('A ranked result already exists for this player. Only one ranked result is allowed per quiz or daily challenge.',409);throw error}
  }
@@ -80,6 +81,15 @@ export async function handleQuizRequest(input:unknown,ip:string,visitor:QuizVisi
 }
 export type LeaderboardRow={display_name:string;score:number;rank:number;elapsed_ms?:number|null;total:number;quizzes_played?:number};
 export async function getLeaderboard(slug:string){
+ if(slug==='champions'){
+  const window=recognitionWindow(challengeDate());
+  const rows=await database().unsafe<ChampionRow[]>(CHAMPIONS_SQL,[window.day,window.weekStart,window.from]);
+  return {slug,period:window.day,title:'Daily and Weekly Champions',rows};
+ }
+ if(slug==='countries'){
+  const rows=await database().unsafe<CountryRanking[]>(COUNTRY_RANKINGS_SQL);
+  return {slug,period:'all-time',title:'Country Leaderboard',rows};
+ }
  if(slug==='overall'){
   const rows=await database().unsafe<LeaderboardRow[]>(OVERALL_RANKING_SQL);
   return {slug,period:'all-time',title:'Overall Cricket Leaderboard',rows};
