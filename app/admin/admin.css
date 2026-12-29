@@ -223,3 +223,9 @@
 .admin-quiz-results-table .admin-quiz-visibility-button{min-width:66px;justify-content:center}
 .admin-quiz-delete-button{border-color:#e1bab9;color:#a13b3a;background:#fff}
 .admin-quiz-delete-button:hover:not(:disabled){background:#fff1f0;border-color:#b34846;color:#922e2d}
+
+.admin-quiz-review-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 24px;margin:0 0 8px;padding:14px;background:#f6f7fb;border:1px solid #e4e6ef;border-radius:8px}
+.admin-quiz-review-details>div{min-width:0}.admin-quiz-review-details dt{font-size:11px;color:#686f83;margin:0 0 5px;font-weight:600}
+.admin-quiz-review-details dd{font-size:13px;color:#23263b;font-weight:500;margin:0;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+.admin-quiz-review-privacy-note{font-size:11px;color:#686f83;margin:0 0 16px;line-height:1.5}
+@media(max-width:650px){.admin-quiz-review-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}

@@ -4,6 +4,8 @@ import {X,CheckCircle2,XCircle,Clock,HelpCircle} from 'lucide-react';
 import {api} from './AdminShell';
 import type {CompletedQuizReview} from '../../lib/quiz-admin-report';
 const dateFormat=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'});
+const countryNames=new Intl.DisplayNames(['en'],{type:'region'});
+function country(code:string|null){if(!code)return '—';try{return countryNames.of(code)||code}catch{return code}}
 function ResultTime({value}:{value:number|null}){return <>{value===null?'—':(value/1000).toFixed(1)+'s'}</>}
 export default function QuizAttemptReview({id,onClose}:{id:string;onClose:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null);
@@ -24,7 +26,15 @@ export default function QuizAttemptReview({id,onClose}:{id:string;onClose:()=>vo
   <header className="admin-quiz-review-header"><div><h2 id="quiz-review-title">Quiz attempt review</h2>{data&&<p>{data.display_name} · {data.quiz_slug}</p>}</div><button type="button" className="admin-secondary admin-quiz-review-close" aria-label="Close quiz attempt review" onClick={onClose}><X size={19}/></button></header>
   <div className="admin-quiz-review-content">
    {error?<div role="alert" className="admin-alert error">{error} <button type="button" className="admin-secondary" onClick={()=>setRetry(n=>n+1)}>Retry</button></div>:!data||!review?<p role="status" className="admin-loading">Loading saved answers…</p>:<>
-    <div className="admin-quiz-review-meta"><span>{dateFormat.format(new Date(data.completed_at))} (IST)</span><span>{data.period}</span><span>Status: <b>{data.status}</b></span><span>Visibility: <b>{data.hidden?'Hidden':'Shown'}</b></span></div>
+    <dl className="admin-quiz-review-details">
+     <div><dt>Status</dt><dd><span className={'admin-status '+(data.status==='Public'?'published':'archived')}>{data.status}</span></dd></div>
+     <div><dt>Visibility</dt><dd>{data.hidden?'Hidden':'Shown'}</dd></div>
+     <div><dt>Period</dt><dd>{data.period}</dd></div>
+     <div><dt>Country</dt><dd>{country(data.country_code)}</dd></div>
+     <div><dt>IP address</dt><dd className="admin-quiz-ip">{data.ip_address||'—'}</dd></div>
+     <div><dt>Completed time (IST)</dt><dd>{dateFormat.format(new Date(data.completed_at))}</dd></div>
+    </dl>
+    <p className="admin-quiz-review-privacy-note">Country is approximate. IP address is retained for up to 90 days.</p>
     <div className="admin-quiz-review-summary">
      <div><span>Recorded score</span><strong>{data.score??'—'}/{data.total}</strong></div><div><span>Time taken</span><strong><ResultTime value={data.elapsed_ms}/></strong></div>
      {review.answersAvailable&&<><div className="correct"><span>Correct</span><strong>{review.correct}</strong></div><div className="incorrect"><span>Incorrect</span><strong>{review.incorrect}</strong></div><div><span>Unanswered</span><strong>{review.unanswered}</strong></div></>}

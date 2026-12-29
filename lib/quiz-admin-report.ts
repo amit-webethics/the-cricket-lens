@@ -1,10 +1,10 @@
 import {database} from './cms/db';
 import {COMPLETED_QUIZZES_SQL,RANKED_ATTEMPT_REVIEW_SQL,PRACTICE_ATTEMPT_REVIEW_SQL,DELETE_PRIVATE_ATTEMPT_SQL,DELETE_PRIVATE_PRACTICE_SQL} from './quiz-admin-report-sql';
 import {buildAttemptReview,type AttemptReview} from './quiz-admin-review';
-type Completed={id:string;quiz_slug:string;period:string;display_name:string;country_code:string|null;ip_address:string|null;score:number;total:number;elapsed_ms:number|null;completed_at:Date;visibility:'Private'|'Hidden'|'Public'};
+type Completed={id:string;quiz_slug:string;period:string;display_name:string;score:number;total:number;elapsed_ms:number|null;completed_at:Date;visibility:'Private'|'Hidden'|'Public'};
 export async function completedQuizzes(page:number,pageSize=50){
  const offset=(page-1)*pageSize;
- const rows=await database().unsafe<Completed[]>(COMPLETED_QUIZZES_SQL+' SELECT * FROM completed ORDER BY completed_at DESC,id DESC LIMIT $1 OFFSET $2',[pageSize+1,offset]);
+ const rows=await database().unsafe<Completed[]>(COMPLETED_QUIZZES_SQL+' SELECT id,quiz_slug,period,display_name,score,total,elapsed_ms,completed_at,visibility FROM completed ORDER BY completed_at DESC,id DESC LIMIT $1 OFFSET $2',[pageSize+1,offset]);
  return {items:rows.slice(0,pageSize),page,hasNext:rows.length>pageSize};
 }
 export async function expireQuizIps(){
@@ -15,7 +15,7 @@ export async function expireQuizIps(){
  });
 }
 
-type ReviewRow={id:string;quiz_slug:string;period:string;display_name:string;status:'Public'|'Private';hidden:boolean;score:number|null;total:number;elapsed_ms:number|null;completed_at:Date;questions:unknown;answers:unknown};
+type ReviewRow={id:string;quiz_slug:string;period:string;display_name:string;status:'Public'|'Private';hidden:boolean;country_code:string|null;ip_address:string|null;score:number|null;total:number;elapsed_ms:number|null;completed_at:Date;questions:unknown;answers:unknown};
 export type CompletedQuizReview=Omit<ReviewRow,'questions'|'answers'|'completed_at'>&{completed_at:string;review:AttemptReview};
 export async function completedQuizReview(id:string):Promise<CompletedQuizReview|null>{
  const practice=id.startsWith('practice-');
