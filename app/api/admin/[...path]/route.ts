@@ -51,6 +51,12 @@ async function handle(req:NextRequest,{params}:{params:Promise<{path:string[]}>}
   const page=z.coerce.number().int().min(1).max(10000).parse(req.nextUrl.searchParams.get('page')||'1');
   return json(await completedQuizzes(page));
  }
+ if(path[0]==='quiz-results'&&path.length===2&&req.method==='GET'){
+  const id=z.union([z.uuid(),z.string().regex(/^practice-[a-f0-9]{32}$/)]).parse(path[1]);
+  const {completedQuizReview}=await import('../../../../lib/quiz-admin-report');
+  const review=await completedQuizReview(id);
+  return review?json(review):json({error:'Completed quiz result not found.'},404);
+ }
  if(path[0]==='quiz-results'&&path.length===1){
   const {adminQuizResults,moderateQuizResult}=await import('../../../../lib/quiz-attempts');
   if(req.method==='GET')return json(await adminQuizResults(z.coerce.number().int().min(1).max(10000).parse(req.nextUrl.searchParams.get('page')||'1')));

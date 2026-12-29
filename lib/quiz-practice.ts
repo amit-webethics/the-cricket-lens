@@ -27,15 +27,15 @@ export async function handlePractice(input:unknown,ip:string,visitor:QuizVisitor
  }
  await limit('practice-session:'+hash(data.token),20);
  return sql.begin(async tx=>{
-  const [row]=await tx<{questions:Question[];seconds_per_question:number;created_at:Date;result:ReturnType<typeof practiceResult>|null}[]>`SELECT questions,seconds_per_question,created_at,result FROM quiz_practice_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
+  const [row]=await tx<{questions:Question[];seconds_per_question:number;created_at:Date;result:(ReturnType<typeof practiceResult>&{answers?:(number|null)[]})|null}[]>`SELECT questions,seconds_per_question,created_at,result FROM quiz_practice_attempts WHERE token_hash=${hash(data.token)} FOR UPDATE`;
   if(!row)throw new QuizRequestError('Practice session expired. Start another round.',404);
-  if(row.result)return row.result;
+  if(row.result){const {answers:storedAnswers,...summary}=row.result;return summary;}
   if(data.answers.length!==row.questions.length)throw new QuizRequestError('Invalid number of answers.');
   const elapsed=Date.now()-new Date(row.created_at).getTime(),max=row.questions.length*row.seconds_per_question*1000;
   // Practice is unranked. The per-question countdown is client-side, with an overall server expiry.
   if(elapsed>max+30000)throw new QuizRequestError('Practice session expired. Start another round.',409);
   const result=practiceResult(row.questions,data.answers,Math.max(0,Math.min(elapsed,max)));
-  await tx`UPDATE quiz_practice_attempts SET result=${tx.json(result)},completed_at=clock_timestamp() WHERE token_hash=${hash(data.token)}`;
+  await tx`UPDATE quiz_practice_attempts SET result=${tx.json({...result,answers:data.answers})},completed_at=clock_timestamp() WHERE token_hash=${hash(data.token)}`;
   return result;
  });
 }
