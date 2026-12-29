@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {CHAMPIONS_SQL,COUNTRY_RANKINGS_SQL,recognitionWindow,type ChampionRow,type CountryRanking} from '../lib/quiz-recognition';
 import {scorecardText} from '../lib/quiz-scorecard';
+import {MODERATE_QUIZ_RESULT_SQL,COMPLETED_QUIZZES_SQL} from '../lib/quiz-admin-report-sql';
+import {OVERALL_RANKING_SQL} from '../lib/quiz-hub-rules';
 test('period boundaries and scorecard copy',()=>{
  assert.deepEqual(recognitionWindow('2026-12-29'),{day:'2026-12-29',weekStart:'2026-12-28',from:'2026-11-02'});
  assert.match(scorecardText({score:8,total:10,answered:10,elapsedMs:41234,quizTitle:'World Cup History',ranked:true}),/8\/10 in 41.2s in World Cup History/);
@@ -37,5 +39,23 @@ test('champions and country rankings exclude ineligible records',async()=>{
   assert.deepEqual(countries.map(r=>[r.country_code,r.players,r.score]),[['NZ',2,20],['IN',1,17],['AU',1,8]]);
   assert.deepEqual(countries[1].rows,[{rank:1,display_name:'Player A',score:17,total:20,quizzes_played:2}]);
   assert.doesNotMatch(JSON.stringify({rows,countries}),/@example|token_hash|ip_address|Hidden player|Guest player|Incomplete player/);
+  // Admin hide/show uses the same SQL as production. Champion, country and overall scores
+  // must immediately reflect visibility while the full completed result remains in the report.
+  const id=(await db.query<{id:string}>("SELECT id FROM quiz_attempts WHERE display_name='Player A' AND period=$1",[p])).rows[0].id;
+  assert.equal((await db.query(MODERATE_QUIZ_RESULT_SQL,[true,id])).rows.length,1);
+  const hiddenChampions=(await db.query<ChampionRow>(CHAMPIONS_SQL,[window.day,window.weekStart,window.from])).rows;
+  assert.equal(hiddenChampions.find(r=>r.kind==='daily'&&r.period_start===p)?.display_name,'Player B');
+  assert.equal(hiddenChampions.find(r=>r.kind==='weekly')?.display_name,'Player B');
+  assert.equal((await db.query<CountryRanking>(COUNTRY_RANKINGS_SQL)).rows.find(r=>r.country_code==='IN')?.score,9);
+  assert.equal((await db.query<{display_name:string;score:number}>(OVERALL_RANKING_SQL)).rows.find(r=>r.display_name==='Player A')?.score,9);
+  assert.deepEqual((await db.query<{visibility:string;score:number}>(COMPLETED_QUIZZES_SQL+' SELECT visibility,score FROM completed WHERE id=$1',[id])).rows,[{visibility:'Hidden',score:8}]);
+  assert.equal((await db.query(MODERATE_QUIZ_RESULT_SQL,[false,id])).rows.length,1);
+  assert.equal((await db.query<ChampionRow>(CHAMPIONS_SQL,[window.day,window.weekStart,window.from])).rows.find(r=>r.kind==='daily'&&r.period_start===p)?.display_name,'Player A');
+  assert.equal((await db.query<CountryRanking>(COUNTRY_RANKINGS_SQL)).rows.find(r=>r.country_code==='IN')?.score,17);
+  assert.deepEqual((await db.query<{visibility:string;score:number}>(COMPLETED_QUIZZES_SQL+' SELECT visibility,score FROM completed WHERE id=$1',[id])).rows,[{visibility:'Public',score:8}]);
+  for(const name of ['Guest player','Incomplete player']){
+   const other=(await db.query<{id:string}>('SELECT id FROM quiz_attempts WHERE display_name=$1',[name])).rows[0].id;
+   assert.equal((await db.query(MODERATE_QUIZ_RESULT_SQL,[false,other])).rows.length,0);
+  }
  }finally{await db.close()}
 });

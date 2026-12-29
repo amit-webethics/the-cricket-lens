@@ -10,6 +10,7 @@ import {CHAMPIONS_SQL,COUNTRY_RANKINGS_SQL,recognitionWindow,type ChampionRow,ty
 import {playerIdentity,OVERALL_RANKING_SQL} from './quiz-hub-rules';
 import type {QuizVisitor} from './quiz-visitor';
 import {remainingQuizMs,elapsedQuizMs} from './quiz-timing';
+import {MODERATE_QUIZ_RESULT_SQL} from './quiz-admin-report-sql';
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex');
 const guestDomain='@quiz-guest.invalid';
 export const isGuestEmail=(email:string)=>email.endsWith(guestDomain);
@@ -105,4 +106,4 @@ export async function getLeaderboard(slug:string){
  return {slug,period:ranked.period,title:ranked.quiz.title,rows:rows.map(r=>({rank:r.rank,display_name:r.display_name,score:r.score,elapsed_ms:r.elapsed_ms,total:r.total}))};
 }
 export async function adminQuizResults(page=1){const sql=database();const rows=await sql<{id:string;quiz_slug:string;period:string;display_name:string;score:number;completed_at:Date;hidden:boolean;elapsed_ms:number|null;total:number}[]>`SELECT id,quiz_slug,period,display_name,score,completed_at,hidden,elapsed_ms,jsonb_array_length(questions)::int AS total FROM quiz_attempts WHERE completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' ORDER BY completed_at DESC,id DESC LIMIT 51 OFFSET ${(page-1)*50}`;return {items:rows.slice(0,50),hasNext:rows.length>50,page}}
-export async function moderateQuizResult(id:string,hidden:boolean){const sql=database();const rows=await sql`UPDATE quiz_attempts SET hidden=${hidden} WHERE id=${id} AND completed_at IS NOT NULL AND email NOT LIKE '%@quiz-guest.invalid' RETURNING id`;if(!rows.length)throw new QuizRequestError('Result not found',404);return {ok:true}}
+export async function moderateQuizResult(id:string,hidden:boolean){const sql=database();const rows=await sql.unsafe<{id:string}[]>(MODERATE_QUIZ_RESULT_SQL,[hidden,id]);if(!rows.length)throw new QuizRequestError('Result not found',404);return {ok:true}}
